@@ -1,0 +1,89 @@
+@namespace ALKsPersonalUI.Interaction
+@using System.Globalization
+@implements IDisposable
+
+<div class="ui-drop-zone @Class"
+     style="@BuildStyle()"
+     data-zone-id="@ZoneId">
+    @ChildContent
+</div>
+
+@code {
+    [CascadingParameter] private DragStage? Stage { get; set; }
+
+    /// <summary>
+    /// Unique identifier for this drop zone.
+    /// </summary>
+    [Parameter, EditorRequired] public string ZoneId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Horizontal center position as a stage percentage (0-100).
+    /// </summary>
+    [Parameter] public double XPercent { get; set; }
+
+    /// <summary>
+    /// Vertical center position as a stage percentage (0-100).
+    /// </summary>
+    [Parameter] public double YPercent { get; set; }
+
+    /// <summary>
+    /// Half-width hit radius as a stage percentage.
+    /// </summary>
+    [Parameter] public double HalfWidthPercent { get; set; } = 8.0;
+
+    /// <summary>
+    /// Half-height hit radius as a stage percentage.
+    /// </summary>
+    [Parameter] public double HalfHeightPercent { get; set; } = 10.0;
+
+    /// <summary>
+    /// Visual scale percentage (100 = 1.0x).
+    /// </summary>
+    [Parameter] public double ScalePercent { get; set; } = InteractionDefaults.DefaultScalePercent;
+
+    /// <summary>
+    /// Optional additional CSS class.
+    /// </summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>
+    /// Optional inline CSS style.
+    /// </summary>
+    [Parameter] public string? Style { get; set; }
+
+    /// <summary>
+    /// Content rendered inside the drop zone.
+    /// </summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (Stage is not null && !string.IsNullOrEmpty(ZoneId))
+        {
+            Stage.RegisterDropZone(new DropZoneBounds(ZoneId, XPercent, YPercent, HalfWidthPercent, HalfHeightPercent));
+        }
+    }
+
+    private string BuildStyle()
+    {
+        double scale = ScalePercent / InteractionDefaults.DefaultScalePercent;
+        string baseStyle = string.Format(
+            CultureInfo.InvariantCulture,
+            "left: {0:0.###}%; top: {1:0.###}%; --ui-zone-scale: {2:0.###};",
+            XPercent,
+            YPercent,
+            scale);
+
+        return string.IsNullOrWhiteSpace(Style) ? baseStyle : $"{baseStyle} {Style}";
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (Stage is not null && !string.IsNullOrEmpty(ZoneId))
+        {
+            Stage.UnregisterDropZone(ZoneId);
+        }
+    }
+}

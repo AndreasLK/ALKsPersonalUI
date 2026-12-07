@@ -1,0 +1,88 @@
+@namespace ALKsPersonalUI.Interaction
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Web
+
+<div class="ui-movable-item @(IsDragging ? "ui-movable-item--dragging" : string.Empty) @(IsLocked ? "ui-movable-item--locked" : string.Empty) @Class"
+     style="@BuildStyle()"
+     data-item-id="@ItemId"
+     @onpointerdown="HandlePointerDown"
+     @onpointerdown:stopPropagation="true">
+    @ChildContent
+</div>
+
+@code {
+    [CascadingParameter] private DragStage? Stage { get; set; }
+
+    /// <summary>
+    /// Unique identifier for this movable item instance.
+    /// </summary>
+    [Parameter, EditorRequired] public string ItemId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Horizontal center position as a stage percentage (0-100).
+    /// </summary>
+    [Parameter] public double XPercent { get; set; }
+
+    /// <summary>
+    /// Vertical center position as a stage percentage (0-100).
+    /// </summary>
+    [Parameter] public double YPercent { get; set; }
+
+    /// <summary>
+    /// Visual scale percentage (100 = 1.0x).
+    /// </summary>
+    [Parameter] public double ScalePercent { get; set; } = InteractionDefaults.DefaultScalePercent;
+
+    /// <summary>
+    /// When <c>true</c>, the item cannot be grabbed.
+    /// </summary>
+    [Parameter] public bool IsLocked { get; set; }
+
+    /// <summary>
+    /// Optional additional CSS class.
+    /// </summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>
+    /// Optional inline CSS style.
+    /// </summary>
+    [Parameter] public string? Style { get; set; }
+
+    /// <summary>
+    /// Content rendered inside the movable item.
+    /// </summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool IsDragging => Stage is not null && string.Equals(Stage.ActiveItemId, ItemId, StringComparison.Ordinal);
+
+    private void HandlePointerDown(PointerEventArgs e)
+    {
+        if (IsLocked || Stage is null || string.IsNullOrEmpty(ItemId))
+        {
+            return;
+        }
+
+        Stage.TryBeginItemDrag(e.PointerId, ItemId, e.ClientX, e.ClientY, XPercent, YPercent);
+    }
+
+    private string BuildStyle()
+    {
+        double renderX = XPercent;
+        double renderY = YPercent;
+        if (Stage is not null && Stage.TryGetActivePosition(ItemId, out double activeX, out double activeY))
+        {
+            renderX = activeX;
+            renderY = activeY;
+        }
+
+        double scale = ScalePercent / InteractionDefaults.DefaultScalePercent;
+        string baseStyle = string.Format(
+            CultureInfo.InvariantCulture,
+            "left: {0:0.###}%; top: {1:0.###}%; --ui-item-scale: {2:0.###};",
+            renderX,
+            renderY,
+            scale);
+
+        return string.IsNullOrWhiteSpace(Style) ? baseStyle : $"{baseStyle} {Style}";
+    }
+}
