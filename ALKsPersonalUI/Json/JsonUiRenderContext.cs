@@ -13,6 +13,7 @@ namespace ALKsPersonalUI.Json;
 /// <param name="RenderChild">Recursively renders a child node at the specified tree depth.</param>
 /// <param name="IsOffline">Indicates whether the host has marked the experience offline.</param>
 /// <param name="ActiveViewContent">Optional active view content injected into a persistent document shell.</param>
+/// <param name="ImageResolver">Optional host-supplied resolver for image asset references.</param>
 public sealed record JsonUiRenderContext(
     JsonUiSessionState State,
     IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object?>>>? DataSources,
@@ -21,4 +22,5 @@ public sealed record JsonUiRenderContext(
     Action NotifyStateChanged,
     Func<JsonUiNode, int, RenderFragment> RenderChild,
     bool IsOffline = false,
-    RenderFragment? ActiveViewContent = null);
+    RenderFragment? ActiveViewContent = null,
+    Func<string, string>? ImageResolver = null);

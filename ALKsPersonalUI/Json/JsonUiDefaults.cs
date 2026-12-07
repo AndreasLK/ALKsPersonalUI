@@ -54,9 +54,19 @@ public static class JsonUiDefaults
     public const string EventSubmit = "submit";
 
     /// <summary>
-    /// Standard event key for countdown completion.
+    /// Standard event key for round or activity start notifications.
+    /// </summary>
+    public const string EventStarted = "started";
+
+    /// <summary>
+    /// Standard event key for countdown or game completion.
     /// </summary>
     public const string EventCompleted = "completed";
+
+    /// <summary>
+    /// Node type identifier for the declarative sorting game component.
+    /// </summary>
+    public const string NodeTypeSortingGame = "SortingGame";
 
     /// <summary>
     /// Standard event key for kiosk idle timeout notifications.
