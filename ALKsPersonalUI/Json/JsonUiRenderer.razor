@@ -80,6 +80,11 @@
     /// </summary>
     [Parameter] public bool IsOffline { get; set; }
 
+    /// <summary>
+    /// Gets or sets an optional resolver that maps image references (such as <c>picture.{node}.{guid}</c>) to URLs.
+    /// </summary>
+    [Parameter] public Func<string, string>? ImageResolver { get; set; }
+
     private JsonUiNode? ResolvedRootNode =>
         _activeDocument is not null ? _activeDocument.ResolveViewNode(_sessionState.ActiveView) : Node;
 
@@ -247,7 +252,14 @@
             StateHasChanged,
             (child, childDepth) => RenderNodeWithOutlet(child, childDepth, activeViewContent),
             IsOffline,
-            activeViewContent);
+            activeViewContent,
+            ImageResolver);
+
+        if (string.Equals(node.Type, JsonUiDefaults.NodeTypeSortingGame, StringComparison.Ordinal))
+        {
+            <JsonUiSortingNodeRenderer Node="@node" Context="@context" />
+            return;
+        }
 
         if (OverlayNodeTypes.Contains(node.Type))
         {

@@ -1,0 +1,110 @@
+@namespace ALKsPersonalUI.Json
+@using System.Text.Json
+@using ALKsPersonalUI.Games
+@using ALKsPersonalUI.Interaction
+
+<SortingGame DurationSeconds="@Node.GetInt(PropDurationSeconds, SortingGameDefaults.DefaultDurationSeconds)"
+             NoSpawnSecondsAtEnd="@Node.GetInt(PropNoSpawnSecondsAtEnd, SortingGameDefaults.DefaultNoSpawnSecondsAtEnd)"
+             PointsPerCorrect="@Node.GetInt(PropPointsPerCorrect, SortingGameDefaults.DefaultPointsPerCorrect)"
+             WrongPenaltyPoints="@Node.GetInt(PropWrongPenaltyPoints, SortingGameDefaults.DefaultWrongPenaltyPoints)"
+             TargetHalfWidthPercent="@Node.GetDouble(PropTargetHalfWidthPercent, SortingGameDefaults.DefaultTargetHalfWidthPercent)"
+             TargetHalfHeightPercent="@Node.GetDouble(PropTargetHalfHeightPercent, SortingGameDefaults.DefaultTargetHalfHeightPercent)"
+             ReferenceWidthPx="@Node.GetDouble(PropReferenceWidthPx, InteractionDefaults.DefaultStageWidthPx)"
+             ReferenceHeightPx="@Node.GetDouble(PropReferenceHeightPx, InteractionDefaults.DefaultStageHeightPx)"
+             Targets="@_targets"
+             Items="@_items"
+             ImageResolver="@Context.ImageResolver"
+             OnStarted="HandleStartedAsync"
+             OnStateChanged="HandleStateChanged"
+             OnCompleted="HandleCompletedAsync" />
+
+@code {
+    private const string PropDurationSeconds = "DurationSeconds";
+    private const string PropNoSpawnSecondsAtEnd = "NoSpawnSecondsAtEnd";
+    private const string PropPointsPerCorrect = "PointsPerCorrect";
+    private const string PropWrongPenaltyPoints = "WrongPenaltyPoints";
+    private const string PropTargetHalfWidthPercent = "TargetHalfWidthPercent";
+    private const string PropTargetHalfHeightPercent = "TargetHalfHeightPercent";
+    private const string PropReferenceWidthPx = "ReferenceWidthPx";
+    private const string PropReferenceHeightPx = "ReferenceHeightPx";
+    private const string PropScoreKey = "ScoreKey";
+    private const string PropStatsKey = "StatsKey";
+    private const string DataTargetsKey = "targets";
+    private const string DataItemsKey = "items";
+
+    private JsonUiNode? _cachedNode;
+    private IReadOnlyList<SortingTarget> _targets = Array.Empty<SortingTarget>();
+    private IReadOnlyList<SortingItemDefinition> _items = Array.Empty<SortingItemDefinition>();
+
+    /// <summary>
+    /// Gets or sets the JSON UI node describing this sorting game.
+    /// </summary>
+    [Parameter, EditorRequired] public JsonUiNode Node { get; set; } = default!;
+
+    /// <summary>
+    /// Gets or sets the active JSON UI render context.
+    /// </summary>
+    [Parameter, EditorRequired] public JsonUiRenderContext Context { get; set; } = default!;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_cachedNode, Node))
+        {
+            return;
+        }
+
+        _cachedNode = Node;
+        _targets = DeserializeList<SortingTarget>(Node.Data, DataTargetsKey);
+        _items = DeserializeList<SortingItemDefinition>(Node.Data, DataItemsKey);
+    }
+
+    private Task HandleStartedAsync() =>
+        Context.DispatchEventAsync(Node, JsonUiDefaults.EventStarted, null);
+
+    private void HandleStateChanged((int Score, IReadOnlyList<SortingItemStats> Stats) update)
+    {
+        WriteRoundState(update.Score, update.Stats);
+    }
+
+    private async Task HandleCompletedAsync((int Score, IReadOnlyList<SortingItemStats> Stats) result)
+    {
+        WriteRoundState(result.Score, result.Stats);
+        await Context.DispatchEventAsync(Node, JsonUiDefaults.EventCompleted, null);
+    }
+
+    private void WriteRoundState(int score, IReadOnlyList<SortingItemStats> stats)
+    {
+        string scoreKey = Node.GetProp(PropScoreKey, SortingGameDefaults.DefaultScoreStateKey);
+        string statsKey = Node.GetProp(PropStatsKey, SortingGameDefaults.DefaultItemStatsStateKey);
+
+        Context.State.SetValue(scoreKey, score);
+        Context.State.SetValue(statsKey, stats);
+    }
+
+    private static IReadOnlyList<T> DeserializeList<T>(JsonElement? data, string propertyName)
+    {
+        if (!data.HasValue || data.Value.ValueKind != JsonValueKind.Object)
+        {
+            return Array.Empty<T>();
+        }
+
+        // Match property name case-insensitively so both "targets" and "Targets" deserialize cleanly.
+        foreach (JsonProperty property in data.Value.EnumerateObject())
+        {
+            if (!string.Equals(property.Name, propertyName, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (property.Value.ValueKind != JsonValueKind.Array)
+            {
+                return Array.Empty<T>();
+            }
+
+            return property.Value.Deserialize<List<T>>(JsonUiDefaults.ReadOptions) ?? [];
+        }
+
+        return Array.Empty<T>();
+    }
+}

@@ -24,6 +24,11 @@ public sealed class JsonUiNode
     public Dictionary<string, string>? Props { get; set; }
 
     /// <summary>
+    /// Gets or sets optional structured JSON payload for components requiring complex configuration data.
+    /// </summary>
+    public JsonElement? Data { get; set; }
+
+    /// <summary>
     /// Gets or sets optional inline text content for display components.
     /// </summary>
     public string? Text { get; set; }
