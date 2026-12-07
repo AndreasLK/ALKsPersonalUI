@@ -1,0 +1,18 @@
+.ui-movable-item {
+    position: absolute;
+    transform: translate(-50%, -50%) scale(var(--ui-item-scale, 1));
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    z-index: 10;
+}
+
+.ui-movable-item--dragging {
+    cursor: grabbing;
+    z-index: 50;
+}
+
+.ui-movable-item--locked {
+    cursor: default;
+}

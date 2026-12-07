@@ -1,0 +1,10 @@
+.ui-drop-zone {
+    position: absolute;
+    transform: translate(-50%, -50%) scale(var(--ui-zone-scale, 1));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    user-select: none;
+}

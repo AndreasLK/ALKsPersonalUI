@@ -1,0 +1,169 @@
+@namespace ALKsPersonalUI.Interaction
+@using Microsoft.AspNetCore.Components.Web
+
+<div class="ui-drag-stage @Class"
+     style="@Style"
+     @onpointermove="HandlePointerMoveAsync"
+     @onpointerup="HandlePointerUpAsync"
+     @onpointercancel="HandlePointerCancel"
+     @onpointerleave="HandlePointerLeave">
+    <CascadingValue Value="this" IsFixed="true">
+        @ChildContent
+    </CascadingValue>
+</div>
+
+@code {
+    private readonly DragSessionState _session = new();
+    private readonly Dictionary<string, DropZoneBounds> _zones = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Child content rendered inside the drag stage (typically <see cref="DropZone"/> and <see cref="MovableItem"/>).
+    /// </summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// Optional additional CSS class for the stage container.
+    /// </summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>
+    /// Optional inline CSS style for the stage container.
+    /// </summary>
+    [Parameter] public string? Style { get; set; }
+
+    /// <summary>
+    /// Reference stage width in pixels used to convert pointer deltas into percentages.
+    /// </summary>
+    [Parameter] public double ReferenceWidthPx { get; set; } = InteractionDefaults.DefaultStageWidthPx;
+
+    /// <summary>
+    /// Reference stage height in pixels used to convert pointer deltas into percentages.
+    /// </summary>
+    [Parameter] public double ReferenceHeightPx { get; set; } = InteractionDefaults.DefaultStageHeightPx;
+
+    /// <summary>
+    /// Raised when a <see cref="MovableItem"/> is released.
+    /// </summary>
+    [Parameter] public EventCallback<ItemDropEventArgs> OnItemDropped { get; set; }
+
+    /// <summary>
+    /// Gets the identifier of the item currently being dragged, if any.
+    /// </summary>
+    public string? ActiveItemId => _session.ActiveItemId;
+
+    /// <summary>
+    /// Registers or updates a <see cref="DropZone"/>'s percentage bounds for hit-testing.
+    /// </summary>
+    internal void RegisterDropZone(DropZoneBounds bounds)
+    {
+        _zones[bounds.ZoneId] = bounds;
+    }
+
+    /// <summary>
+    /// Unregisters a <see cref="DropZone"/> when it is disposed.
+    /// </summary>
+    internal void UnregisterDropZone(string zoneId)
+    {
+        _zones.Remove(zoneId);
+    }
+
+    /// <summary>
+    /// Attempts to start dragging an item with the given pointer.
+    /// </summary>
+    internal bool TryBeginItemDrag(
+        long pointerId,
+        string itemId,
+        double clientX,
+        double clientY,
+        double originXPercent,
+        double originYPercent)
+    {
+        bool started = _session.TryBeginDrag(pointerId, itemId, clientX, clientY, originXPercent, originYPercent);
+        if (started)
+        {
+            StateHasChanged();
+        }
+
+        return started;
+    }
+
+    /// <summary>
+    /// Returns the live drag coordinates for the specified item if it is currently being dragged.
+    /// </summary>
+    internal bool TryGetActivePosition(string itemId, out double xPercent, out double yPercent)
+    {
+        if (string.Equals(_session.ActiveItemId, itemId, StringComparison.Ordinal))
+        {
+            xPercent = _session.CurrentXPercent;
+            yPercent = _session.CurrentYPercent;
+            return true;
+        }
+
+        xPercent = 0;
+        yPercent = 0;
+        return false;
+    }
+
+    /// <summary>
+    /// Cancels any active drag session immediately (e.g., when a game round ends).
+    /// </summary>
+    public void CancelActiveDrag()
+    {
+        if (_session.ActivePointerId.HasValue)
+        {
+            _session.Clear();
+            StateHasChanged();
+        }
+    }
+
+    private Task HandlePointerMoveAsync(PointerEventArgs e)
+    {
+        _session.TryUpdateDrag(e.PointerId, e.ClientX, e.ClientY, ReferenceWidthPx, ReferenceHeightPx);
+        return Task.CompletedTask;
+    }
+
+    private async Task HandlePointerUpAsync(PointerEventArgs e)
+    {
+        if (!_session.TryEndDrag(e.PointerId, out string? itemId, out double xPercent, out double yPercent))
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(itemId))
+        {
+            return;
+        }
+
+        string? matchedZoneId = FindMatchingZoneId(xPercent, yPercent);
+        await OnItemDropped.InvokeAsync(new ItemDropEventArgs(itemId, matchedZoneId, xPercent, yPercent));
+    }
+
+    private void HandlePointerCancel(PointerEventArgs e)
+    {
+        if (_session.ActivePointerId == e.PointerId)
+        {
+            _session.Clear();
+        }
+    }
+
+    private void HandlePointerLeave(PointerEventArgs e)
+    {
+        if (_session.ActivePointerId == e.PointerId)
+        {
+            _session.Clear();
+        }
+    }
+
+    private string? FindMatchingZoneId(double xPercent, double yPercent)
+    {
+        foreach (DropZoneBounds zone in _zones.Values)
+        {
+            if (zone.Contains(xPercent, yPercent))
+            {
+                return zone.ZoneId;
+            }
+        }
+
+        return null;
+    }
+}

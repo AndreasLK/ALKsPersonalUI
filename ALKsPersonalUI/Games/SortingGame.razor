@@ -1,0 +1,278 @@
+@namespace ALKsPersonalUI.Games
+@using ALKsPersonalUI.Interaction
+@implements IAsyncDisposable
+
+<div class="ui-sorting-game @Class" style="@Style">
+    <div class="ui-sorting-game__hud">
+        <div class="ui-sorting-game__pill">@RemainingSeconds s</div>
+        <div class="ui-sorting-game__pill">@_engine.Score</div>
+    </div>
+
+    <DragStage @ref="_stage"
+               ReferenceWidthPx="ReferenceWidthPx"
+               ReferenceHeightPx="ReferenceHeightPx"
+               OnItemDropped="HandleItemDroppedAsync">
+        @foreach (SortingTarget target in Targets)
+        {
+            <DropZone @key="target.Id"
+                      ZoneId="@target.Id"
+                      XPercent="target.XPercent"
+                      YPercent="target.YPercent"
+                      HalfWidthPercent="TargetHalfWidthPercent"
+                      HalfHeightPercent="TargetHalfHeightPercent"
+                      ScalePercent="target.ScalePercent">
+                <div class="ui-sorting-game__target-card" style="--ui-target-color: @(target.Color ?? "#94a3b8");">
+                    @if (!string.IsNullOrWhiteSpace(target.Image))
+                    {
+                        <img class="ui-sorting-game__target-img" src="@ResolveImage(target.Image)" alt="@target.Name" />
+                    }
+                    <span>@target.Name</span>
+                </div>
+            </DropZone>
+        }
+
+        @foreach (SortingActiveItem item in _engine.ActiveItems)
+        {
+            <MovableItem @key="item.InstanceId"
+                         ItemId="@item.InstanceId"
+                         XPercent="item.XPercent"
+                         YPercent="item.YPercent"
+                         ScalePercent="item.Definition.ScalePercent"
+                         IsLocked="item.IsLocked">
+                <div class="ui-sorting-game__item-card">
+                    @if (!string.IsNullOrWhiteSpace(item.Definition.Image))
+                    {
+                        <img class="ui-sorting-game__item-img" src="@ResolveImage(item.Definition.Image)" alt="@item.Definition.Name" />
+                    }
+                </div>
+            </MovableItem>
+        }
+    </DragStage>
+
+    @if (!string.IsNullOrWhiteSpace(_engine.FeedbackMessage))
+    {
+        <div class="ui-sorting-game__feedback">@_engine.FeedbackMessage</div>
+    }
+</div>
+
+@code {
+    private readonly SortingGameEngine _engine = new();
+    private DragStage? _stage;
+    private CancellationTokenSource? _cts;
+    private Task? _loopTask;
+    private int _runGeneration;
+    private bool _isRunning;
+    private bool _isDisposed;
+
+    /// <summary>
+    /// Total round duration in seconds.
+    /// </summary>
+    [Parameter] public int DurationSeconds { get; set; } = SortingGameDefaults.DefaultDurationSeconds;
+
+    /// <summary>
+    /// Seconds at the end of the round during which no new items spawn.
+    /// </summary>
+    [Parameter] public int NoSpawnSecondsAtEnd { get; set; } = SortingGameDefaults.DefaultNoSpawnSecondsAtEnd;
+
+    /// <summary>
+    /// Points added for each correct placement.
+    /// </summary>
+    [Parameter] public int PointsPerCorrect { get; set; } = SortingGameDefaults.DefaultPointsPerCorrect;
+
+    /// <summary>
+    /// Points subtracted for each wrong placement.
+    /// </summary>
+    [Parameter] public int WrongPenaltyPoints { get; set; } = SortingGameDefaults.DefaultWrongPenaltyPoints;
+
+    /// <summary>
+    /// Target hit-zone half-width in stage percentage.
+    /// </summary>
+    [Parameter] public double TargetHalfWidthPercent { get; set; } = SortingGameDefaults.DefaultTargetHalfWidthPercent;
+
+    /// <summary>
+    /// Target hit-zone half-height in stage percentage.
+    /// </summary>
+    [Parameter] public double TargetHalfHeightPercent { get; set; } = SortingGameDefaults.DefaultTargetHalfHeightPercent;
+
+    /// <summary>
+    /// Reference stage width in pixels for pointer delta conversion.
+    /// </summary>
+    [Parameter] public double ReferenceWidthPx { get; set; } = InteractionDefaults.DefaultStageWidthPx;
+
+    /// <summary>
+    /// Reference stage height in pixels for pointer delta conversion.
+    /// </summary>
+    [Parameter] public double ReferenceHeightPx { get; set; } = InteractionDefaults.DefaultStageHeightPx;
+
+    /// <summary>
+    /// Drop targets rendered on the stage.
+    /// </summary>
+    [Parameter] public IReadOnlyList<SortingTarget> Targets { get; set; } = Array.Empty<SortingTarget>();
+
+    /// <summary>
+    /// Spawnable item definitions.
+    /// </summary>
+    [Parameter] public IReadOnlyList<SortingItemDefinition> Items { get; set; } = Array.Empty<SortingItemDefinition>();
+
+    /// <summary>
+    /// Optional resolver for asset references (e.g. <c>picture.{node}.{guid}</c>).
+    /// </summary>
+    [Parameter] public Func<string, string>? ImageResolver { get; set; }
+
+    /// <summary>
+    /// Optional additional CSS class.
+    /// </summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>
+    /// Optional inline CSS style.
+    /// </summary>
+    [Parameter] public string? Style { get; set; }
+
+    /// <summary>
+    /// Raised when a round starts.
+    /// </summary>
+    [Parameter] public EventCallback OnStarted { get; set; }
+
+    /// <summary>
+    /// Raised whenever score or item statistics change.
+    /// </summary>
+    [Parameter] public EventCallback<(int Score, IReadOnlyList<SortingItemStats> Stats)> OnStateChanged { get; set; }
+
+    /// <summary>
+    /// Raised when the round completes.
+    /// </summary>
+    [Parameter] public EventCallback<(int Score, IReadOnlyList<SortingItemStats> Stats)> OnCompleted { get; set; }
+
+    /// <summary>
+    /// Gets the remaining whole seconds in the current round.
+    /// </summary>
+    public int RemainingSeconds { get; private set; }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        await StartRoundAsync();
+    }
+
+    /// <summary>
+    /// Starts or restarts the sorting round.
+    /// </summary>
+    public async Task StartRoundAsync()
+    {
+        await StopLoopAsync();
+
+        _runGeneration++;
+        int generation = _runGeneration;
+        _engine.Reset(Items);
+        RemainingSeconds = Math.Max(1, DurationSeconds);
+        _isRunning = true;
+
+        await OnStarted.InvokeAsync();
+        await OnStateChanged.InvokeAsync((_engine.Score, _engine.ItemStats));
+
+        if (_isDisposed || generation != _runGeneration)
+        {
+            return;
+        }
+
+        _cts = new CancellationTokenSource();
+        _loopTask = RunSimulationLoopAsync(generation, _cts.Token);
+    }
+
+    private async Task RunSimulationLoopAsync(int generation, CancellationToken token)
+    {
+        DateTimeOffset startUtc = DateTimeOffset.UtcNow;
+        using PeriodicTimer timer = new(TimeSpan.FromMilliseconds(SortingGameDefaults.SimulationTickMs));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                if (_isDisposed || generation != _runGeneration)
+                {
+                    return;
+                }
+
+                double elapsed = (DateTimeOffset.UtcNow - startUtc).TotalSeconds;
+                double remaining = Math.Max(0, DurationSeconds - elapsed);
+                RemainingSeconds = (int)Math.Ceiling(remaining);
+
+                _engine.AdvanceTime(elapsed, remaining, NoSpawnSecondsAtEnd, Items);
+
+                if (remaining <= 0)
+                {
+                    _isRunning = false;
+                    _stage?.CancelActiveDrag();
+                    await InvokeAsync(async () =>
+                    {
+                        if (_isDisposed || generation != _runGeneration)
+                        {
+                            return;
+                        }
+
+                        await OnCompleted.InvokeAsync((_engine.Score, _engine.ItemStats));
+                        StateHasChanged();
+                    });
+                    return;
+                }
+
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when the round is stopped or the component is disposed.
+        }
+    }
+
+    private async Task HandleItemDroppedAsync(ItemDropEventArgs args)
+    {
+        if (!_isRunning)
+        {
+            return;
+        }
+
+        bool changed = _engine.TryResolveDrop(
+            args.ItemId,
+            args.ZoneId,
+            args.XPercent,
+            args.YPercent,
+            PointsPerCorrect,
+            WrongPenaltyPoints);
+
+        if (changed)
+        {
+            await OnStateChanged.InvokeAsync((_engine.Score, _engine.ItemStats));
+        }
+    }
+
+    private string ResolveImage(string raw)
+    {
+        return ImageResolver is not null ? ImageResolver(raw) : raw;
+    }
+
+    private async Task StopLoopAsync()
+    {
+        _isRunning = false;
+        if (_cts is not null)
+        {
+            _cts.Cancel();
+            if (_loopTask is not null)
+            {
+                await _loopTask;
+            }
+
+            _cts.Dispose();
+            _cts = null;
+            _loopTask = null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        _isDisposed = true;
+        await StopLoopAsync();
+    }
+}
