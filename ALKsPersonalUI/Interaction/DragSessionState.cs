@@ -25,10 +25,33 @@ public sealed class DragSessionState
     /// </summary>
     public double CurrentYPercent { get; private set; }
 
+    /// <summary>
+    /// Gets the item's starting horizontal position in stage percentage when the drag began.
+    /// </summary>
+    public double OriginXPercent { get; private set; }
+
+    /// <summary>
+    /// Gets the item's starting vertical position in stage percentage when the drag began.
+    /// </summary>
+    public double OriginYPercent { get; private set; }
+
+    /// <summary>
+    /// Gets the raw horizontal pointer displacement in CSS pixels since drag start.
+    /// </summary>
+    public double DeltaXPx { get; private set; }
+
+    /// <summary>
+    /// Gets the raw vertical pointer displacement in CSS pixels since drag start.
+    /// </summary>
+    public double DeltaYPx { get; private set; }
+
+    /// <summary>
+    /// Gets the identifier of the <see cref="DropZone"/> currently under the active pointer, if any.
+    /// </summary>
+    public string? HoveredZoneId { get; private set; }
+
     private double _startClientX;
     private double _startClientY;
-    private double _originXPercent;
-    private double _originYPercent;
     private long _lastMoveTickMs;
 
     /// <summary>
@@ -59,16 +82,19 @@ public sealed class DragSessionState
         ActiveItemId = itemId;
         _startClientX = clientX;
         _startClientY = clientY;
-        _originXPercent = originXPercent;
-        _originYPercent = originYPercent;
+        OriginXPercent = originXPercent;
+        OriginYPercent = originYPercent;
+        DeltaXPx = 0;
+        DeltaYPx = 0;
         CurrentXPercent = originXPercent;
         CurrentYPercent = originYPercent;
+        HoveredZoneId = null;
         _lastMoveTickMs = 0;
         return true;
     }
 
     /// <summary>
-    /// Updates the dragged item's percentage coordinates if the pointer matches and the throttle window has elapsed.
+    /// Updates the dragged item's pixel delta and percentage coordinates if the pointer matches and the throttle window has elapsed.
     /// </summary>
     public bool TryUpdateDrag(long pointerId, double clientX, double clientY, double stageWidthPx, double stageHeightPx)
     {
@@ -84,14 +110,45 @@ public sealed class DragSessionState
         }
 
         _lastMoveTickMs = now;
+        DeltaXPx = clientX - _startClientX;
+        DeltaYPx = clientY - _startClientY;
+
         double safeWidth = stageWidthPx > 0 ? stageWidthPx : InteractionDefaults.DefaultStageWidthPx;
         double safeHeight = stageHeightPx > 0 ? stageHeightPx : InteractionDefaults.DefaultStageHeightPx;
 
-        double deltaXPercent = ((clientX - _startClientX) / safeWidth) * InteractionDefaults.MaxPercent;
-        double deltaYPercent = ((clientY - _startClientY) / safeHeight) * InteractionDefaults.MaxPercent;
+        double deltaXPercent = (DeltaXPx / safeWidth) * InteractionDefaults.MaxPercent;
+        double deltaYPercent = (DeltaYPx / safeHeight) * InteractionDefaults.MaxPercent;
 
-        CurrentXPercent = Math.Clamp(_originXPercent + deltaXPercent, InteractionDefaults.MinPercent, InteractionDefaults.MaxPercent);
-        CurrentYPercent = Math.Clamp(_originYPercent + deltaYPercent, InteractionDefaults.MinPercent, InteractionDefaults.MaxPercent);
+        CurrentXPercent = Math.Clamp(OriginXPercent + deltaXPercent, InteractionDefaults.MinPercent, InteractionDefaults.MaxPercent);
+        CurrentYPercent = Math.Clamp(OriginYPercent + deltaYPercent, InteractionDefaults.MinPercent, InteractionDefaults.MaxPercent);
+        return true;
+    }
+
+    /// <summary>
+    /// Records the <see cref="DropZone"/> currently hovered by the active pointer.
+    /// </summary>
+    public bool TrySetHoveredZone(long pointerId, string zoneId)
+    {
+        if (ActivePointerId != pointerId || string.IsNullOrEmpty(zoneId))
+        {
+            return false;
+        }
+
+        HoveredZoneId = zoneId;
+        return true;
+    }
+
+    /// <summary>
+    /// Clears the hovered <see cref="DropZone"/> if it still matches <paramref name="zoneId"/>.
+    /// </summary>
+    public bool TryClearHoveredZone(long pointerId, string zoneId)
+    {
+        if (ActivePointerId != pointerId || !string.Equals(HoveredZoneId, zoneId, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        HoveredZoneId = null;
         return true;
     }
 
@@ -122,7 +179,12 @@ public sealed class DragSessionState
     {
         ActivePointerId = null;
         ActiveItemId = null;
+        OriginXPercent = 0;
+        OriginYPercent = 0;
+        DeltaXPx = 0;
+        DeltaYPx = 0;
         CurrentXPercent = 0;
         CurrentYPercent = 0;
+        HoveredZoneId = null;
     }
 }
