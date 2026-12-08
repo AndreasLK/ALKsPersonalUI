@@ -1,6 +1,6 @@
 <Project>
 	<PropertyGroup>
 		<!-- Single source of truth for the ALKsPersonalUI library & showcase version -->
-		<PersonalUiVersion>3.4.2</PersonalUiVersion>
+		<PersonalUiVersion>3.4.3</PersonalUiVersion>
 	</PropertyGroup>
 </Project>
