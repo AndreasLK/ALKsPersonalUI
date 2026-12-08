@@ -1,5 +1,6 @@
 ﻿FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 WORKDIR /src
+COPY ["Directory.Build.props", "./"]
 COPY ["ALKsPersonalUI/ALKsPersonalUI.csproj", "ALKsPersonalUI/"]
 COPY ["alks-ui-showcase/ALKsPersonalUI.Showcase.csproj", "alks-ui-showcase/"]
 RUN dotnet restore "alks-ui-showcase/ALKsPersonalUI.Showcase.csproj" --no-cache -p:EnableNet11=false

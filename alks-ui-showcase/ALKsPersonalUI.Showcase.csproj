@@ -9,7 +9,6 @@
 		<StaticWebAssetFingerprintingEnabled>false</StaticWebAssetFingerprintingEnabled>
 		<!-- Prevent stale pre-compressed .gz assets (e.g., dotnet.js.gz) on incremental builds when fingerprinting is disabled -->
 		<DisableBuildCompression>true</DisableBuildCompression>
-		<PersonalUiVersion Condition="'$(PersonalUiVersion)' == ''">3.4.2</PersonalUiVersion>
 	</PropertyGroup>
 
 	<ItemGroup>

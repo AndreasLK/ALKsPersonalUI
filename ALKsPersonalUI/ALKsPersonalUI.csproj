@@ -56,4 +56,8 @@
 		<None Include="buildTransitive\ALKsPersonalUI.targets" Pack="true" PackagePath="buildTransitive\ALKsPersonalUI.targets;buildMultiTargeting\ALKsPersonalUI.targets;build\ALKsPersonalUI.targets" />
 	</ItemGroup>
 
+	<Target Name="EnsurePersonalUiVersion" BeforeTargets="BeforeBuild;Pack">
+		<Error Condition="'$(PersonalUiVersion)' == ''" Text="PersonalUiVersion is empty. Ensure Directory.Build.props is copied into the build context." />
+	</Target>
+
 </Project>
