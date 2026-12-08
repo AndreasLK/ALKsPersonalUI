@@ -11,6 +11,7 @@
 .ui-movable-item--dragging {
     cursor: grabbing;
     z-index: 50;
+    pointer-events: none;
 }
 
 .ui-movable-item--locked {

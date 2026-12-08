@@ -1,6 +1,7 @@
 @namespace ALKsPersonalUI.Interaction
 @using System.Globalization
 @using Microsoft.AspNetCore.Components.Web
+@implements IDisposable
 
 <div class="ui-movable-item @(IsDragging ? "ui-movable-item--dragging" : string.Empty) @(IsLocked ? "ui-movable-item--locked" : string.Empty) @Class"
      style="@BuildStyle()"
@@ -55,6 +56,29 @@
 
     private bool IsDragging => Stage is not null && string.Equals(Stage.ActiveItemId, ItemId, StringComparison.Ordinal);
 
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        if (Stage is not null)
+        {
+            Stage.DragStateChanged += HandleDragStateChanged;
+        }
+    }
+
+    private void HandleDragStateChanged()
+    {
+        StateHasChanged();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (Stage is not null)
+        {
+            Stage.DragStateChanged -= HandleDragStateChanged;
+        }
+    }
+
     private void HandlePointerDown(PointerEventArgs e)
     {
         if (IsLocked || Stage is null || string.IsNullOrEmpty(ItemId))
@@ -67,21 +91,36 @@
 
     private string BuildStyle()
     {
-        double renderX = XPercent;
-        double renderY = YPercent;
-        if (Stage is not null && Stage.TryGetActivePosition(ItemId, out double activeX, out double activeY))
-        {
-            renderX = activeX;
-            renderY = activeY;
-        }
-
         double scale = ScalePercent / InteractionDefaults.DefaultScalePercent;
-        string baseStyle = string.Format(
-            CultureInfo.InvariantCulture,
-            "left: {0:0.###}%; top: {1:0.###}%; --ui-item-scale: {2:0.###};",
-            renderX,
-            renderY,
-            scale);
+        string baseStyle;
+
+        // While actively dragging, anchor to the starting percentage and apply raw CSS pixel deltas
+        // so the item tracks the pointer 1:1 on any monitor width/height without JavaScript measurement.
+        if (Stage is not null && Stage.TryGetActiveDragOffset(
+            ItemId,
+            out double originXPercent,
+            out double originYPercent,
+            out double deltaXPx,
+            out double deltaYPx))
+        {
+            baseStyle = string.Format(
+                CultureInfo.InvariantCulture,
+                "left: calc({0:0.###}% + {1:0.###}px); top: calc({2:0.###}% + {3:0.###}px); --ui-item-scale: {4:0.###};",
+                originXPercent,
+                deltaXPx,
+                originYPercent,
+                deltaYPx,
+                scale);
+        }
+        else
+        {
+            baseStyle = string.Format(
+                CultureInfo.InvariantCulture,
+                "left: {0:0.###}%; top: {1:0.###}%; --ui-item-scale: {2:0.###};",
+                XPercent,
+                YPercent,
+                scale);
+        }
 
         return string.IsNullOrWhiteSpace(Style) ? baseStyle : $"{baseStyle} {Style}";
     }
