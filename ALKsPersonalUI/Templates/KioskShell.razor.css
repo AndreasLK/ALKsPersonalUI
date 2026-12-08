@@ -1,20 +1,29 @@
 .ui-kiosk-shell {
     position: relative;
     width: 100%;
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
 }
 
+.ui-kiosk-shell ::deep .ui-scaffold {
+    min-height: 0;
+    flex: 1 1 auto;
+    height: 100%;
+}
+
 .ui-kiosk-shell.preview {
-    min-height: 100%;
+    min-height: 0;
     height: 100%;
     overflow: hidden;
 }
 
 .ui-kiosk-shell.preview ::deep .ui-scaffold {
-    min-height: 100%;
+    min-height: 0;
+    height: 100%;
 }
 
 .ui-kiosk-connection-banner {

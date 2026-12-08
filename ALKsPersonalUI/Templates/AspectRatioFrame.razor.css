@@ -1,6 +1,9 @@
 .ui-aspect-frame {
     position: relative;
-    width: 100%;
+    width: min(100%, calc(100vh * var(--aspect-w, 16) / var(--aspect-h, 9)));
+    width: min(100%, calc(100dvh * var(--aspect-w, 16) / var(--aspect-h, 9)));
+    max-height: 100%;
+    margin: auto;
     container-type: inline-size;
     background-color: var(--ui-bg-surface);
     border: 1px solid var(--ui-border);
