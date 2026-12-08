@@ -3,56 +3,20 @@
 @inherits UIComponentBase
 @inject UIThemeService ThemeService
 
-<Window Modifier="@BuildContainerWindowModifier()"
-        @attributes="AdditionalAttributes">
-    <ActionButton Modifier="@BuildStepButtonModifier()"
-                  AutoRepeat="true"
-                  IsDisabled="@IsDecrementDisabled"
-                  OnClick="DecrementValueAsync"
-                  aria-label="@DecreaseAriaLabel">
-        @InputDefaults.NumberInput.DecrementSymbol
-    </ActionButton>
-
-    <div class="number-field-wrapper" @onpointerdown="HandleFieldPointerDown">
-        <input type="number"
-               inputmode="decimal"
-               class="number-native"
-               readonly="@IsUsingTouchOverlay"
-               value="@FormatNumberInvariant(Value)"
-               step="any"
-               min="@FormatNullableNumberInvariant(Min)"
-               max="@FormatNullableNumberInvariant(Max)"
-               disabled="@Disabled"
-               aria-label="@AriaLabel"
-               @onchange="OnTextInputChangedAsync" />
-
-        @if (HasSuffixText)
-        {
-            <span class="number-suffix">@Suffix</span>
-        }
-
-        @if (ResolvedTouchMode != TouchInputMode.None && !Disabled)
-        {
-            <button type="button"
-                    class="numpad-trigger-btn"
-                    aria-label="@OpenNumpadAriaLabel"
-                    @onclick="OpenNumpadSheet">
-                @InputDefaults.NumberInput.KeypadSymbol
-            </button>
-        }
+@if (HasLabel)
+{
+    <div class="number-input-wrapper" style="@BuildWrapperStyles()">
+        <label class="number-input-label" for="@_inputId">@Label</label>
+        @RenderInputWindow()
     </div>
-
-    <ActionButton Modifier="@BuildStepButtonModifier()"
-                  AutoRepeat="true"
-                  IsDisabled="@IsIncrementDisabled"
-                  OnClick="IncrementValueAsync"
-                  aria-label="@IncreaseAriaLabel">
-        @InputDefaults.NumberInput.IncrementSymbol
-    </ActionButton>
-</Window>
+}
+else
+{
+    @RenderInputWindow()
+}
 
 <BottomSheet @bind-IsOpen="_isNumpadOpen"
-             Title="@(AriaLabel ?? NumpadModalTitle)"
+             Title="@(ResolvedAriaLabel ?? NumpadModalTitle)"
              MaxWidth="360px">
     <Box ContentAlignment="BoxAlignment.Center" Modifier="@(UIModifier.New.FillMaxWidth())">
         <TouchNumpad TValue="TValue"
@@ -73,6 +37,8 @@
     [Parameter] public TValue? Min { get; set; }
     [Parameter] public TValue? Max { get; set; }
     [Parameter] public string? Suffix { get; set; }
+    /// <summary>Optional visible label rendered above the numeric input.</summary>
+    [Parameter] public string? Label { get; set; }
     [Parameter] public string? AriaLabel { get; set; }
     /// <summary>Accessible label for the decrement step button.</summary>
     [Parameter] public string DecreaseAriaLabel { get; set; } = "Decrease value";
@@ -85,8 +51,68 @@
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public TouchInputMode? TouchMode { get; set; }
 
+    private readonly string _inputId = $"ui-num-{Guid.NewGuid():N}";
     private bool _isNumpadOpen;
     private bool _isLastPointerTouch;
+
+    private bool HasLabel => !string.IsNullOrWhiteSpace(Label);
+    private string? ResolvedAriaLabel => AriaLabel ?? (HasLabel ? Label : null);
+
+    private RenderFragment RenderInputWindow() => __builder =>
+    {
+        <Window Modifier="@BuildContainerWindowModifier()"
+                @attributes="AdditionalAttributes">
+            <ActionButton Modifier="@BuildStepButtonModifier()"
+                          AutoRepeat="true"
+                          IsDisabled="@IsDecrementDisabled"
+                          OnClick="DecrementValueAsync"
+                          aria-label="@DecreaseAriaLabel">
+                @InputDefaults.NumberInput.DecrementSymbol
+            </ActionButton>
+
+            <div class="number-field-wrapper" @onpointerdown="HandleFieldPointerDown">
+                <input id="@_inputId"
+                       type="number"
+                       inputmode="decimal"
+                       class="number-native"
+                       readonly="@IsUsingTouchOverlay"
+                       value="@FormatNumberInvariant(Value)"
+                       step="any"
+                       min="@FormatNullableNumberInvariant(Min)"
+                       max="@FormatNullableNumberInvariant(Max)"
+                       disabled="@Disabled"
+                       aria-label="@ResolvedAriaLabel"
+                       @onchange="OnTextInputChangedAsync" />
+
+                @if (HasSuffixText)
+                {
+                    <span class="number-suffix">@Suffix</span>
+                }
+
+                @if (ResolvedTouchMode != TouchInputMode.None && !Disabled)
+                {
+                    <button type="button"
+                            class="numpad-trigger-btn"
+                            aria-label="@OpenNumpadAriaLabel"
+                            @onclick="OpenNumpadSheet">
+                        @InputDefaults.NumberInput.KeypadSymbol
+                    </button>
+                }
+            </div>
+
+            <ActionButton Modifier="@BuildStepButtonModifier()"
+                          AutoRepeat="true"
+                          IsDisabled="@IsIncrementDisabled"
+                          OnClick="IncrementValueAsync"
+                          aria-label="@IncreaseAriaLabel">
+                @InputDefaults.NumberInput.IncrementSymbol
+            </ActionButton>
+        </Window>
+    };
+
+    private string BuildWrapperStyles() => new StyleBuilder()
+        .Add("--_ni-width", ModifierOrEmpty.WidthValue ?? InputDefaults.NumberInput.ContainerWidth)
+        .Build();
 
     private TouchInputMode ResolvedTouchMode =>
         TouchMode ?? ThemeService.Current.DefaultTouchInputMode;

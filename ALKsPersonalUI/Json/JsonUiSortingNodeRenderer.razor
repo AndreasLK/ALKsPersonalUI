@@ -14,6 +14,8 @@
              Targets="@_targets"
              Items="@_items"
              ImageResolver="@Context.ImageResolver"
+             Class="@ResolvedModifier.BuildClass()"
+             Style="@ResolvedModifier.BuildStyle()"
              OnStarted="HandleStartedAsync"
              OnStateChanged="HandleStateChanged"
              OnCompleted="HandleCompletedAsync" />
@@ -46,6 +48,8 @@
     /// </summary>
     [Parameter, EditorRequired] public JsonUiRenderContext Context { get; set; } = default!;
 
+    private UIModifier ResolvedModifier => JsonUiStyleMapper.MapToModifier(Node.Style);
+
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
@@ -55,8 +59,27 @@
         }
 
         _cachedNode = Node;
-        _targets = DeserializeList<SortingTarget>(Node.Data, DataTargetsKey);
+        _targets = SanitizeTargets(DeserializeList<SortingTarget>(Node.Data, DataTargetsKey));
         _items = DeserializeList<SortingItemDefinition>(Node.Data, DataItemsKey);
+    }
+
+    private static IReadOnlyList<SortingTarget> SanitizeTargets(IReadOnlyList<SortingTarget> targets)
+    {
+        if (targets.Count == 0)
+        {
+            return targets;
+        }
+
+        List<SortingTarget> sanitized = new(targets.Count);
+        foreach (SortingTarget target in targets)
+        {
+            string? safeColor = !string.IsNullOrWhiteSpace(target.Color) && JsonUiSanitizer.IsSafeCssValue(target.Color)
+                ? target.Color
+                : null;
+            sanitized.Add(target with { Color = safeColor });
+        }
+
+        return sanitized;
     }
 
     private Task HandleStartedAsync() =>

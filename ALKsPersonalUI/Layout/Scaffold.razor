@@ -34,8 +34,27 @@
     [Parameter] public RenderFragment? FloatingAction { get; set; }
     [Parameter] public bool EnableToasts { get; set; } = true;
 
-    protected override void OnInitialized() =>
-        ThemeService.OnChange += RefreshTheme;
+    /// <summary>
+    /// When <c>true</c>, emits global <see cref="UIThemeService"/> CSS variables inline on the scaffold root.
+    /// Set to <c>false</c> when inheriting CSS variables from an ancestor scoped theme.
+    /// </summary>
+    [Parameter] public bool ApplyGlobalTheme { get; set; } = true;
+
+    private bool _isSubscribedToTheme;
+
+    protected override void OnParametersSet()
+    {
+        if (ApplyGlobalTheme && !_isSubscribedToTheme)
+        {
+            ThemeService.OnChange += RefreshTheme;
+            _isSubscribedToTheme = true;
+        }
+        else if (!ApplyGlobalTheme && _isSubscribedToTheme)
+        {
+            ThemeService.OnChange -= RefreshTheme;
+            _isSubscribedToTheme = false;
+        }
+    }
 
     private void RefreshTheme() =>
         InvokeAsync(StateHasChanged);
@@ -45,10 +64,16 @@
         .AddRaw(ModifierClass)
         .Build();
 
-    private string BuildRootStyles() => new StyleBuilder()
-        .AddRaw(ThemeService.Current.ToCssVariables())
-        .Build();
+    private string? BuildRootStyles() => ApplyGlobalTheme
+        ? new StyleBuilder().AddRaw(ThemeService.Current.ToCssVariables()).Build()
+        : null;
 
-    public void Dispose() =>
-        ThemeService.OnChange -= RefreshTheme;
+    public void Dispose()
+    {
+        if (_isSubscribedToTheme)
+        {
+            ThemeService.OnChange -= RefreshTheme;
+            _isSubscribedToTheme = false;
+        }
+    }
 }

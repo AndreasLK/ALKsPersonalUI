@@ -14,6 +14,7 @@ namespace ALKsPersonalUI.Json;
 /// <param name="IsOffline">Indicates whether the host has marked the experience offline.</param>
 /// <param name="ActiveViewContent">Optional active view content injected into a persistent document shell.</param>
 /// <param name="ImageResolver">Optional host-supplied resolver for image asset references.</param>
+/// <param name="HasScopedTheme">Indicates whether the parent renderer has emitted a scoped CSS variable theme.</param>
 public sealed record JsonUiRenderContext(
     JsonUiSessionState State,
     IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object?>>>? DataSources,
@@ -23,4 +24,5 @@ public sealed record JsonUiRenderContext(
     Func<JsonUiNode, int, RenderFragment> RenderChild,
     bool IsOffline = false,
     RenderFragment? ActiveViewContent = null,
-    Func<string, string>? ImageResolver = null);
+    Func<string, string>? ImageResolver = null,
+    bool HasScopedTheme = false);

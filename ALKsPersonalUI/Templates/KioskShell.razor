@@ -16,7 +16,8 @@
     <Scaffold TopBar="@TopBar"
               BottomBar="@BottomBar"
               FloatingAction="@FloatingAction"
-              EnableToasts="@EnableToasts">
+              EnableToasts="@EnableToasts"
+              ApplyGlobalTheme="@ApplyGlobalTheme">
         @ChildContent
     </Scaffold>
 
@@ -35,6 +36,11 @@
     [Parameter] public RenderFragment? ConnectionBanner { get; set; }
     [Parameter] public RenderFragment? AttractOverlay { get; set; }
     [Parameter] public bool EnableToasts { get; set; } = true;
+
+    /// <summary>
+    /// Controls whether the inner <see cref="Scaffold"/> emits global <see cref="UIThemeService"/> CSS variables inline.
+    /// </summary>
+    [Parameter] public bool ApplyGlobalTheme { get; set; } = true;
     [Parameter] public bool IsOffline { get; set; }
     [Parameter] public bool IsPreview { get; set; }
     [Parameter] public int IdleTimeoutSeconds { get; set; }

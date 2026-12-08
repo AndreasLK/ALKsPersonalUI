@@ -1,0 +1,6 @@
+/* Keep wrapper divs transparent to CSS layout (flex/grid/block) while preserving @key remounting and --ui-* CSS variable inheritance. */
+.ui-json-runtime-scope,
+.ui-json-shell-subtree,
+.ui-json-view-subtree {
+    display: contents;
+}
