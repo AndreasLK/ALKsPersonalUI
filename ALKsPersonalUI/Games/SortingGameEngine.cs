@@ -51,8 +51,8 @@ public sealed class SortingGameEngine
             }
 
             _stats[def.Id] = new SortingItemStats(def.Id);
-            double interval = def.SpawnIntervalSeconds > 0 ? def.SpawnIntervalSeconds : 5.0;
-            _nextSpawnAtSeconds[def.Id] = interval;
+            // Schedule the initial wave immediately at t = 0 so the stage is never empty at round start.
+            _nextSpawnAtSeconds[def.Id] = 0.0;
         }
     }
 

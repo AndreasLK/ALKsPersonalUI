@@ -176,6 +176,8 @@
         int generation = _runGeneration;
         _engine.Reset(Items);
         RemainingSeconds = Math.Max(1, DurationSeconds);
+        // Spawn the initial wave immediately at t = 0 so gameplay begins without waiting a full spawn interval.
+        _engine.AdvanceTime(0, RemainingSeconds, NoSpawnSecondsAtEnd, Items);
         _isRunning = true;
 
         await OnStarted.InvokeAsync();
