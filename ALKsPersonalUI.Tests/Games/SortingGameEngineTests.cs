@@ -32,4 +32,30 @@ public sealed class SortingGameEngineTests
         Assert.True(engine.ActiveItems[0].IsLocked);
         Assert.Equal(1, engine.ItemStats[0].Wrong);
     }
+
+    [Fact]
+    public void AdvanceTime_SpawnsInitialWaveImmediatelyAtZero_ThenWaitsSpawnInterval()
+    {
+        SortingGameEngine engine = new();
+        SortingItemDefinition itemDef = new(
+            Id: "glass",
+            Name: "Glass Jar",
+            Explanation: "Goes in glass.",
+            Image: null,
+            TargetId: "bin-glass",
+            SpawnCount: 2,
+            SpawnIntervalSeconds: 10.0);
+
+        engine.Reset(new[] { itemDef });
+        engine.AdvanceTime(0.0, 60.0, 3.0, new[] { itemDef });
+        Assert.Equal(2, engine.ActiveItems.Count);
+
+        // Before the 10-second interval elapses, no second wave spawns.
+        engine.AdvanceTime(9.9, 50.1, 3.0, new[] { itemDef });
+        Assert.Equal(2, engine.ActiveItems.Count);
+
+        // At 10 seconds, the second wave spawns.
+        engine.AdvanceTime(10.0, 50.0, 3.0, new[] { itemDef });
+        Assert.Equal(4, engine.ActiveItems.Count);
+    }
 }
