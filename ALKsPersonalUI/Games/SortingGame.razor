@@ -21,10 +21,13 @@
                       HalfWidthPercent="TargetHalfWidthPercent"
                       HalfHeightPercent="TargetHalfHeightPercent"
                       ScalePercent="target.ScalePercent">
-                <div class="ui-sorting-game__target-card" style="--ui-target-color: @(target.Color ?? "#94a3b8");">
-                    @if (!string.IsNullOrWhiteSpace(target.Image))
+                <div class="ui-sorting-game__target-card" style="@BuildTargetStyle(target.Color)">
+                    @{
+                        string resolvedTargetImage = ResolveImage(target.Image);
+                    }
+                    @if (!string.IsNullOrWhiteSpace(resolvedTargetImage))
                     {
-                        <img class="ui-sorting-game__target-img" src="@ResolveImage(target.Image)" alt="@target.Name" />
+                        <img class="ui-sorting-game__target-img" src="@resolvedTargetImage" alt="@target.Name" />
                     }
                     <span>@target.Name</span>
                 </div>
@@ -40,9 +43,16 @@
                          ScalePercent="item.Definition.ScalePercent"
                          IsLocked="item.IsLocked">
                 <div class="ui-sorting-game__item-card">
-                    @if (!string.IsNullOrWhiteSpace(item.Definition.Image))
+                    @{
+                        string resolvedItemImage = ResolveImage(item.Definition.Image);
+                    }
+                    @if (!string.IsNullOrWhiteSpace(resolvedItemImage))
                     {
-                        <img class="ui-sorting-game__item-img" src="@ResolveImage(item.Definition.Image)" alt="@item.Definition.Name" />
+                        <img class="ui-sorting-game__item-img" src="@resolvedItemImage" alt="@item.Definition.Name" />
+                    }
+                    else
+                    {
+                        <span class="ui-sorting-game__item-label">@(string.IsNullOrWhiteSpace(item.Definition.Name) ? item.Definition.Id : item.Definition.Name)</span>
                     }
                 </div>
             </MovableItem>
@@ -247,9 +257,19 @@
         }
     }
 
-    private string ResolveImage(string raw)
+    private string ResolveImage(string? raw)
     {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return string.Empty;
+        }
+
         return ImageResolver is not null ? ImageResolver(raw) : raw;
+    }
+
+    private static string? BuildTargetStyle(string? color)
+    {
+        return string.IsNullOrWhiteSpace(color) ? null : $"--_sg-target-color: {color};";
     }
 
     private async Task StopLoopAsync()

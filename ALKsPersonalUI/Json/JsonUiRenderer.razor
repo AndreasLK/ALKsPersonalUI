@@ -213,7 +213,7 @@
         var shellNode = _activeDocument?.Shell;
         if (shellNode is not null)
         {
-            <div @key="ShellSubtreeKey">
+            <div class="ui-json-shell-subtree" @key="ShellSubtreeKey">
                 @RenderNodeWithOutlet(shellNode, 0, RenderActiveViewSubtree())
             </div>
             return;
@@ -229,7 +229,7 @@
             return;
         }
 
-        <div @key="ViewSubtreeKey">
+        <div class="ui-json-view-subtree" @key="ViewSubtreeKey">
             @RenderNode(ResolvedRootNode, 0)
         </div>
     };
@@ -253,7 +253,8 @@
             (child, childDepth) => RenderNodeWithOutlet(child, childDepth, activeViewContent),
             IsOffline,
             activeViewContent,
-            ImageResolver);
+            ImageResolver,
+            HasScopedTheme);
 
         if (string.Equals(node.Type, JsonUiDefaults.NodeTypeSortingGame, StringComparison.Ordinal))
         {

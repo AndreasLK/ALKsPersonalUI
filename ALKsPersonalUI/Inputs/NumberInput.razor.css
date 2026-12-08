@@ -1,3 +1,18 @@
+.number-input-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    width: var(--_ni-width, fit-content);
+    max-width: 100%;
+}
+
+.number-input-label {
+    color: var(--ui-text-muted, #a1a1aa);
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding-left: 0.15rem;
+}
+
 .number-field-wrapper {
     display: flex;
     align-items: center;

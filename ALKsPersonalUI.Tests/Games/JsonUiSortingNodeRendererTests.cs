@@ -77,4 +77,64 @@ public sealed class JsonUiSortingNodeRendererTests
         Assert.True(cut.Instance.TryGetStateValue("itemThrows", out object? statsObj));
         Assert.IsAssignableFrom<IReadOnlyList<SortingItemStats>>(statsObj);
     }
+
+    [Fact]
+    public void JsonUiRenderer_PreservesScopedThemeOverrides_ThroughKioskShellScaffold()
+    {
+        const string json = """
+        {
+          "themePreset": "Default",
+          "themeOverrides": {
+            "SurfaceBackgroundColor": "#F6FAF1",
+            "ActionColor": "#2E8B3E"
+          },
+          "shell": {
+            "type": "KioskShell"
+          },
+          "initialView": "home",
+          "views": {
+            "home": {
+              "type": "Text",
+              "text": "Hello"
+            }
+          }
+        }
+        """;
+
+        using BunitContext ctx = new();
+        ctx.Services.AddPersonalUILibrary();
+        IRenderedComponent<JsonUiRenderer> cut = ctx.Render<JsonUiRenderer>(p => p.Add(x => x.Json, json));
+
+        string scopeStyle = cut.Find(".ui-json-runtime-scope").GetAttribute("style") ?? string.Empty;
+        Assert.Contains("--ui-bg-surface: #F6FAF1", scopeStyle);
+        Assert.Contains("--ui-action: #2E8B3E", scopeStyle);
+
+        // Inner Scaffold must NOT re-emit global theme variables inline when inside a scoped theme.
+        string? scaffoldStyle = cut.Find(".ui-scaffold").GetAttribute("style");
+        Assert.True(string.IsNullOrEmpty(scaffoldStyle));
+        Assert.NotNull(cut.Find(".ui-json-shell-subtree"));
+        Assert.NotNull(cut.Find(".ui-json-view-subtree"));
+    }
+
+    [Fact]
+    public void JsonUiRenderer_NumberInput_ShowsLabelOnlyWhenExplicitlyProvided()
+    {
+        const string json = """
+        {
+          "type": "Column",
+          "children": [
+            { "type": "NumberInput", "bindKey": "age", "props": { "Label": "Alder" } },
+            { "type": "NumberInput", "bindKey": "count" }
+          ]
+        }
+        """;
+
+        using BunitContext ctx = new();
+        ctx.Services.AddPersonalUILibrary();
+        IRenderedComponent<JsonUiRenderer> cut = ctx.Render<JsonUiRenderer>(p => p.Add(x => x.Node, JsonUiNode.FromJson(json)));
+
+        var labels = cut.FindAll(".number-input-label");
+        Assert.Single(labels);
+        Assert.Equal("Alder", labels[0].TextContent);
+    }
 }

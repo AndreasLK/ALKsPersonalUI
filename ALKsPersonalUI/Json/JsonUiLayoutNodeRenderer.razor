@@ -165,6 +165,7 @@
                     ConnectionBanner="@ResolveSlot("ConnectionBanner")"
                     AttractOverlay="@ResolveSlot("AttractOverlay")"
                     EnableToasts="@Node.GetBool("EnableToasts", true)"
+                    ApplyGlobalTheme="@(!Context.HasScopedTheme)"
                     IsOffline="@isOffline"
                     IsPreview="@Node.GetBool("IsPreview", false)"
                     IdleTimeoutSeconds="@Node.GetInt("IdleTimeoutSeconds", 0)"
