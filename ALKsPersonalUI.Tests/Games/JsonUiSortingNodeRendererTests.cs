@@ -137,4 +137,19 @@ public sealed class JsonUiSortingNodeRendererTests
         Assert.Single(labels);
         Assert.Equal("Alder", labels[0].TextContent);
     }
+
+    [Fact]
+    public void AspectRatioFrame_EmitsAspectCssVariables_AlongsideAspectRatio()
+    {
+        using BunitContext ctx = new();
+        ctx.Services.AddPersonalUILibrary();
+        IRenderedComponent<ALKsPersonalUI.Templates.AspectRatioFrame> cut = ctx.Render<ALKsPersonalUI.Templates.AspectRatioFrame>(p => p
+            .Add(x => x.AspectWidth, 16)
+            .Add(x => x.AspectHeight, 9));
+
+        string style = cut.Find(".ui-aspect-frame").GetAttribute("style") ?? string.Empty;
+        Assert.Contains("--aspect-w: 16", style, StringComparison.Ordinal);
+        Assert.Contains("--aspect-h: 9", style, StringComparison.Ordinal);
+        Assert.Contains("aspect-ratio: 16 / 9", style, StringComparison.Ordinal);
+    }
 }

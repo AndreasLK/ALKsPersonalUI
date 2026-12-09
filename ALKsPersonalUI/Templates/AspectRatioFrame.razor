@@ -1,4 +1,5 @@
 @inherits UIComponentBase
+@using System.Globalization
 
 <div class="@BuildCssClasses()"
      style="@BuildStyles()"
@@ -21,6 +22,8 @@
         .Build();
 
     private string BuildStyles() => new StyleBuilder()
+        .Add("--aspect-w", SafeAspectWidth.ToString(CultureInfo.InvariantCulture))
+        .Add("--aspect-h", SafeAspectHeight.ToString(CultureInfo.InvariantCulture))
         .Add("aspect-ratio", $"{SafeAspectWidth} / {SafeAspectHeight}")
         .Add("max-width", MaxWidth)
         .Add("max-height", MaxHeight)

@@ -1,10 +1,15 @@
 @namespace ALKsPersonalUI.Interaction
 @using System.Globalization
+@using Microsoft.AspNetCore.Components.Web
 @implements IDisposable
 
-<div class="ui-drop-zone @Class"
+<div class="ui-drop-zone @(IsDragHovering ? "ui-drop-zone--active" : string.Empty) @Class"
      style="@BuildStyle()"
-     data-zone-id="@ZoneId">
+     data-zone-id="@ZoneId"
+     @onpointerenter="HandlePointerEnter"
+     @onpointerleave="HandlePointerLeave"
+     @onpointerup="HandlePointerUpAsync"
+     @onpointerup:stopPropagation="true">
     @ChildContent
 </div>
 
@@ -56,6 +61,23 @@
     /// </summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    private bool IsDragHovering =>
+        Stage is not null && !string.IsNullOrEmpty(ZoneId) && string.Equals(Stage.HoveredZoneId, ZoneId, StringComparison.Ordinal);
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        if (Stage is not null)
+        {
+            Stage.DragStateChanged += HandleDragStateChanged;
+        }
+    }
+
+    private void HandleDragStateChanged()
+    {
+        StateHasChanged();
+    }
+
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
@@ -63,6 +85,32 @@
         {
             Stage.RegisterDropZone(new DropZoneBounds(ZoneId, XPercent, YPercent, HalfWidthPercent, HalfHeightPercent));
         }
+    }
+
+    private void HandlePointerEnter(PointerEventArgs e)
+    {
+        if (Stage is not null && !string.IsNullOrEmpty(ZoneId))
+        {
+            Stage.NotifyZonePointerEnter(ZoneId, e.PointerId);
+        }
+    }
+
+    private void HandlePointerLeave(PointerEventArgs e)
+    {
+        if (Stage is not null && !string.IsNullOrEmpty(ZoneId))
+        {
+            Stage.NotifyZonePointerLeave(ZoneId, e.PointerId);
+        }
+    }
+
+    private Task HandlePointerUpAsync(PointerEventArgs e)
+    {
+        if (Stage is null || string.IsNullOrEmpty(ZoneId))
+        {
+            return Task.CompletedTask;
+        }
+
+        return Stage.CompleteDropOnZoneAsync(ZoneId, e.PointerId);
     }
 
     private string BuildStyle()
@@ -81,9 +129,13 @@
     /// <inheritdoc />
     public void Dispose()
     {
-        if (Stage is not null && !string.IsNullOrEmpty(ZoneId))
+        if (Stage is not null)
         {
-            Stage.UnregisterDropZone(ZoneId);
+            Stage.DragStateChanged -= HandleDragStateChanged;
+            if (!string.IsNullOrEmpty(ZoneId))
+            {
+                Stage.UnregisterDropZone(ZoneId);
+            }
         }
     }
 }
