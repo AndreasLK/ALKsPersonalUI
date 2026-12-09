@@ -4,21 +4,22 @@
     background-color: var(--ui-bg-header, #1a1a1a);
     border: 1px solid var(--ui-border, #333333);
     border-radius: var(--ui-radius-md, 10px);
-    padding: 0.55rem 0.75rem;
+    /* Scale proportionally inside AspectRatioFrame via --ui-kb-* cqmin tokens. */
+    padding: var(--ui-kb-pad, 0.55rem) calc(var(--ui-kb-pad, 0.55rem) * 1.35);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: var(--ui-kb-gap, 0.5rem);
 }
 
 .kb-preview-text {
     flex: 1 1 180px;
     min-width: 0;
-    min-height: 1.5rem;
-    max-height: 4.2rem;
+    min-height: 1.35em;
+    max-height: 3.8em;
     overflow-y: auto;
-    font-size: 1.1rem;
+    font-size: var(--ui-kb-key-font, 1.1rem);
     font-weight: 600;
     line-height: 1.35;
     color: var(--ui-text, #ffffff);
@@ -65,7 +66,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: var(--ui-kb-gap, 0.25rem);
 }
 
 .kb-zone-nav {
@@ -91,7 +92,7 @@
     display: flex;
     align-items: stretch;
     justify-content: center;
-    gap: 0.22rem;
+    gap: var(--ui-kb-gap, 0.22rem);
     width: 100%;
 }
 
