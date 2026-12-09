@@ -141,21 +141,87 @@
             Context.DataSources.TryGetValue(sourceName, out rows);
         }
 
-        var columns = ParseLeaderboardColumns(Node.GetProp("Columns", "Player:name,Score:score"));
-        var highlightField = Node.GetProp("HighlightKey");
+        var columnsSpec = Node.GetProp("Columns", "Player:name,Score:score");
+        var columns = ParseLeaderboardColumns(columnsSpec);
+        int topCount = Math.Max(1, Node.GetInt("TopCount", 10));
+
+        // Support highlighting via HighlightStateKey (session state lookup) or interpolated HighlightValue.
         var highlightStateKey = Node.GetProp("HighlightStateKey");
         var highlightTarget = !string.IsNullOrWhiteSpace(highlightStateKey)
             ? Context.State.GetString(highlightStateKey)
-            : string.Empty;
+            : InterpolateProp("HighlightValue");
+
+        // Default HighlightKey to "name" when a highlight target is configured without an explicit field name.
+        var highlightField = Node.GetProp("HighlightKey");
+        if (string.IsNullOrWhiteSpace(highlightField) && !string.IsNullOrWhiteSpace(highlightTarget))
+        {
+            highlightField = "name";
+        }
+
+        // Build an optional outside-top fallback row when the backend only returned TopCount rows
+        // and provided the current player's rank/name/score in session state (e.g. playerRank = 12).
+        (IReadOnlyDictionary<string, object?>? fallbackRow, int? fallbackRank) = BuildFallbackHighlightedRow(
+            highlightField,
+            highlightTarget);
 
         <Leaderboard Items="@rows"
                      Columns="@columns"
-                     TopCount="@Math.Max(1, Node.GetInt("TopCount", 10))"
+                     TopCount="@topCount"
                      RankHeader="@InterpolateProp("RankHeader", "#")"
                      EmptyText="@InterpolateProp("EmptyText", "No entries yet.")"
+                     SeparatorText="@InterpolateProp("SeparatorText", "...")"
                      IsHighlighted="@(row => IsRowHighlighted(row, highlightField, highlightTarget))"
+                     FallbackHighlightedItem="@(fallbackRow!)"
+                     FallbackHighlightedRank="@fallbackRank"
                      Modifier="@ResolvedModifier" />
     };
+
+    /// <summary>
+    /// Builds a synthetic leaderboard row from session state when the current player's rank
+    /// exceeds <c>TopCount</c> and the data source only contains the top entries.
+    /// </summary>
+    private (IReadOnlyDictionary<string, object?>? Row, int? Rank) BuildFallbackHighlightedRow(
+        string highlightField,
+        string highlightTarget)
+    {
+        var rankStateKey = Node.GetProp("FallbackRankStateKey");
+        if (string.IsNullOrWhiteSpace(rankStateKey))
+        {
+            return (null, null);
+        }
+
+        string rawRank = Context.State.GetString(rankStateKey);
+        if (!int.TryParse(rawRank, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int rank) || rank <= 0)
+        {
+            return (null, null);
+        }
+
+        var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+
+        // Populate name field from FallbackNameStateKey or fall back to the already-resolved highlightTarget.
+        var nameStateKey = Node.GetProp("FallbackNameStateKey");
+        string playerName = !string.IsNullOrWhiteSpace(nameStateKey)
+            ? Context.State.GetString(nameStateKey)
+            : highlightTarget;
+
+        if (!string.IsNullOrWhiteSpace(playerName))
+        {
+            row["name"] = playerName;
+            if (!string.IsNullOrWhiteSpace(highlightField))
+            {
+                row[highlightField] = playerName;
+            }
+        }
+
+        // Populate score field from FallbackScoreStateKey when provided.
+        var scoreStateKey = Node.GetProp("FallbackScoreStateKey");
+        if (!string.IsNullOrWhiteSpace(scoreStateKey))
+        {
+            row["score"] = Context.State.GetString(scoreStateKey);
+        }
+
+        return (row, rank);
+    }
 
     private static List<Leaderboard<IReadOnlyDictionary<string, object?>>.Column> ParseLeaderboardColumns(string spec)
     {
