@@ -12,7 +12,8 @@
         else
         {
             var topItems = allItems.Take(Math.Max(0, TopCount)).ToList();
-            var highlightedEntry = FindHighlightedOutsideTop(allItems, TopCount);
+            bool hasHighlightInTop = topItems.Any(IsItemHighlighted);
+            var highlightedEntry = FindHighlightedOutsideTop(allItems, TopCount, hasHighlightInTop);
 
             <table class="leaderboard-table" @attributes="AdditionalAttributes">
                 <thead>
@@ -77,18 +78,67 @@
 </Window>
 
 @code {
+    /// <summary>
+    /// Defines a single display column in a <see cref="Leaderboard{TItem}"/>.
+    /// </summary>
+    /// <param name="Title">Column header label.</param>
+    /// <param name="GetValue">Selector returning the cell value for a row when <paramref name="Template"/> is not set.</param>
+    /// <param name="Template">Optional custom Razor cell template.</param>
     public record Column(
         string Title,
         Func<TItem, object?>? GetValue = null,
         RenderFragment<TItem>? Template = null);
 
+    /// <summary>
+    /// Ranked sequence of leaderboard entries.
+    /// </summary>
     [Parameter] public IEnumerable<TItem>? Items { get; set; }
+
+    /// <summary>
+    /// Column definitions rendered after the automatic rank column.
+    /// </summary>
     [Parameter] public List<Column>? Columns { get; set; }
+
+    /// <summary>
+    /// Maximum number of top entries displayed before the optional separator and outside-top highlighted row.
+    /// </summary>
     [Parameter] public int TopCount { get; set; } = 10;
+
+    /// <summary>
+    /// Specific item instance to highlight (matched using <see cref="EqualityComparer{T}.Default"/> when <see cref="IsHighlighted"/> is not provided).
+    /// </summary>
     [Parameter] public TItem? HighlightedItem { get; set; }
+
+    /// <summary>
+    /// Predicate identifying the current player's row to highlight.
+    /// </summary>
     [Parameter] public Func<TItem, bool>? IsHighlighted { get; set; }
+
+    /// <summary>
+    /// Optional fallback entry rendered after <see cref="SeparatorText"/> when the current player ranked
+    /// outside the top <see cref="TopCount"/> and the backend only returned the top <see cref="TopCount"/> rows.
+    /// </summary>
+    [Parameter] public TItem? FallbackHighlightedItem { get; set; }
+
+    /// <summary>
+    /// Explicit 1-based rank number displayed alongside <see cref="FallbackHighlightedItem"/> (for example, <c>12</c>).
+    /// Only shown when greater than <see cref="TopCount"/>.
+    /// </summary>
+    [Parameter] public int? FallbackHighlightedRank { get; set; }
+
+    /// <summary>
+    /// Header label for the leading rank column.
+    /// </summary>
     [Parameter] public string RankHeader { get; set; } = "#";
+
+    /// <summary>
+    /// Message displayed when <see cref="Items"/> is empty.
+    /// </summary>
     [Parameter] public string EmptyText { get; set; } = "No entries yet.";
+
+    /// <summary>
+    /// Text displayed in the separator row between the top entries and an outside-top highlighted player row.
+    /// </summary>
     [Parameter] public string SeparatorText { get; set; } = "...";
 
     private UIModifier BuildWindowModifier()
@@ -107,13 +157,30 @@
         return false;
     }
 
-    private (TItem Item, int Rank)? FindHighlightedOutsideTop(List<TItem> allItems, int topCount)
+    /// <summary>
+    /// Locates the current player's entry when they ranked below <paramref name="topCount"/>.
+    /// Checks the remaining <paramref name="allItems"/> first, then falls back to
+    /// <see cref="FallbackHighlightedItem"/> / <see cref="FallbackHighlightedRank"/> when the host
+    /// only supplied the top <paramref name="topCount"/> rows.
+    /// </summary>
+    private (TItem Item, int Rank)? FindHighlightedOutsideTop(List<TItem> allItems, int topCount, bool hasHighlightInTop)
     {
-        int startIndex = Math.Max(0, topCount);
-        for (int i = startIndex; i < allItems.Count; i++)
+        int safeTopCount = Math.Max(0, topCount);
+
+        // Case 1: The full list includes entries beyond TopCount; find the highlighted player directly.
+        for (int i = safeTopCount; i < allItems.Count; i++)
         {
             if (IsItemHighlighted(allItems[i]))
                 return (allItems[i], i + 1);
+        }
+
+        // Case 2: The host only returned TopCount rows and supplied the out-of-top player separately.
+        if (!hasHighlightInTop
+            && FallbackHighlightedItem is not null
+            && FallbackHighlightedRank is int fallbackRank
+            && fallbackRank > safeTopCount)
+        {
+            return (FallbackHighlightedItem, fallbackRank);
         }
 
         return null;
