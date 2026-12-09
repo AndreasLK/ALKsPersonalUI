@@ -5,6 +5,9 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    pointer-events: none;
+    /* Keep pointer-events enabled so the DropZone directly receives pointerenter/pointerleave/pointerup
+       while the dragged MovableItem has pointer-events: none. This guarantees identical pixel-accurate
+       hit detection for every target bin regardless of whether it is the right or wrong target. */
+    pointer-events: auto;
     user-select: none;
 }
