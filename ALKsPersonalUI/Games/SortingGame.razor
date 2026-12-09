@@ -1,4 +1,5 @@
 @namespace ALKsPersonalUI.Games
+@using System.Globalization
 @using ALKsPersonalUI.Interaction
 @implements IAsyncDisposable
 
@@ -58,6 +59,17 @@
             </MovableItem>
         }
     </DragStage>
+
+    @foreach (SortingScoreFeedback scoreFeedback in _engine.ScoreFeedbacks)
+    {
+        bool isPositive = scoreFeedback.PointsDelta >= 0;
+        <div @key="scoreFeedback.SequenceId"
+             class="ui-sorting-game__score-popup @(isPositive ? "ui-sorting-game__score-popup--positive" : "ui-sorting-game__score-popup--negative")"
+             style="@BuildScoreFeedbackStyle(scoreFeedback)"
+             aria-live="polite">
+            @(isPositive ? $"+{scoreFeedback.PointsDelta}" : scoreFeedback.PointsDelta.ToString(CultureInfo.InvariantCulture))
+        </div>
+    }
 
     @if (!string.IsNullOrWhiteSpace(_engine.FeedbackMessage))
     {
@@ -272,6 +284,18 @@
     private static string? BuildTargetStyle(string? color)
     {
         return string.IsNullOrWhiteSpace(color) ? null : $"--_sg-target-color: {color};";
+    }
+
+    /// <summary>
+    /// Formats the inline stage anchor style for a floating <c>+x</c> / <c>-x</c> score delta badge.
+    /// </summary>
+    private static string BuildScoreFeedbackStyle(SortingScoreFeedback feedback)
+    {
+        return string.Format(
+            CultureInfo.InvariantCulture,
+            "left: {0:0.###}%; top: {1:0.###}%;",
+            feedback.XPercent,
+            feedback.YPercent);
     }
 
     private async Task StopLoopAsync()

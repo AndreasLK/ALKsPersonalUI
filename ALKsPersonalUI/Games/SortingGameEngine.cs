@@ -8,8 +8,11 @@ public sealed class SortingGameEngine
     private readonly Dictionary<string, double> _nextSpawnAtSeconds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SortingItemStats> _stats = new(StringComparer.Ordinal);
     private readonly List<SortingActiveItem> _activeItems = new();
+    private readonly List<SortingScoreFeedback> _scoreFeedbacks = new();
     private readonly Random _random = new();
     private int _nextInstanceNumber;
+    private int _nextFeedbackSequence;
+    private double _lastElapsedSeconds;
 
     /// <summary>
     /// Gets the current score (may be negative).
@@ -27,6 +30,11 @@ public sealed class SortingGameEngine
     public IReadOnlyList<SortingActiveItem> ActiveItems => _activeItems;
 
     /// <summary>
+    /// Gets the transient <c>+x</c> / <c>-x</c> score delta badges currently visible on the stage.
+    /// </summary>
+    public IReadOnlyList<SortingScoreFeedback> ScoreFeedbacks => _scoreFeedbacks;
+
+    /// <summary>
     /// Gets the accumulated per-item statistics.
     /// </summary>
     public IReadOnlyList<SortingItemStats> ItemStats => _stats.Values.ToList();
@@ -34,14 +42,18 @@ public sealed class SortingGameEngine
     /// <summary>
     /// Resets the engine for a new round using the provided item definitions.
     /// </summary>
+    /// <param name="definitions">Item definitions that will spawn during the round.</param>
     public void Reset(IEnumerable<SortingItemDefinition> definitions)
     {
         Score = 0;
         FeedbackMessage = null;
         _activeItems.Clear();
+        _scoreFeedbacks.Clear();
         _nextSpawnAtSeconds.Clear();
         _stats.Clear();
         _nextInstanceNumber = 0;
+        _nextFeedbackSequence = 0;
+        _lastElapsedSeconds = 0;
 
         foreach (SortingItemDefinition def in definitions)
         {
@@ -57,14 +69,23 @@ public sealed class SortingGameEngine
     }
 
     /// <summary>
-    /// Advances spawn timers based on elapsed round time and spawns due items.
+    /// Advances spawn timers and expires transient score feedback badges based on elapsed round time.
     /// </summary>
+    /// <param name="elapsedSeconds">Seconds elapsed since the round began.</param>
+    /// <param name="remainingSeconds">Seconds remaining in the round.</param>
+    /// <param name="noSpawnSecondsAtEnd">Trailing window in seconds during which no new items spawn.</param>
+    /// <param name="definitions">Item definitions eligible to spawn.</param>
     public void AdvanceTime(
         double elapsedSeconds,
         double remainingSeconds,
         double noSpawnSecondsAtEnd,
         IEnumerable<SortingItemDefinition> definitions)
     {
+        _lastElapsedSeconds = elapsedSeconds;
+
+        // Prune expired +x/-x score delta badges even during the trailing no-spawn window.
+        _scoreFeedbacks.RemoveAll(feedback => elapsedSeconds >= feedback.ExpiresAtElapsedSeconds);
+
         if (remainingSeconds <= noSpawnSecondsAtEnd)
         {
             return;
@@ -91,6 +112,13 @@ public sealed class SortingGameEngine
     /// <summary>
     /// Handles an item being dropped at the given coordinates and optional target zone.
     /// </summary>
+    /// <param name="instanceId">Unique runtime identifier of the dropped item instance.</param>
+    /// <param name="targetId">Identifier of the <c>DropZone</c> the item was released onto, or <c>null</c> if dropped outside any zone.</param>
+    /// <param name="xPercent">Horizontal drop position in stage percentage (0-100).</param>
+    /// <param name="yPercent">Vertical drop position in stage percentage (0-100).</param>
+    /// <param name="pointsPerCorrect">Points added when <paramref name="targetId"/> matches the item's expected target.</param>
+    /// <param name="wrongPenaltyPoints">Points subtracted when <paramref name="targetId"/> does not match the item's expected target.</param>
+    /// <returns><c>true</c> if score or statistics changed (item was dropped onto a target); otherwise <c>false</c>.</returns>
     public bool TryResolveDrop(
         string instanceId,
         string? targetId,
@@ -105,7 +133,7 @@ public sealed class SortingGameEngine
             return false;
         }
 
-        // Dropped outside any target: keep the item where it was released.
+        // Dropped outside any target: keep the item on the stage where it was released.
         if (string.IsNullOrEmpty(targetId))
         {
             item.XPercent = xPercent;
@@ -119,22 +147,38 @@ public sealed class SortingGameEngine
             _stats[item.Definition.Id] = stat;
         }
 
+        // Remove the item on BOTH correct and wrong drops so no orphaned/floating image stays stuck
+        // over a bin or blocks future pointer drops onto that bin.
+        _activeItems.Remove(item);
+
         if (string.Equals(item.Definition.TargetId, targetId, StringComparison.Ordinal))
         {
             Score += pointsPerCorrect;
             stat.Correct++;
             FeedbackMessage = null;
-            _activeItems.Remove(item);
+            AddScoreFeedback(pointsPerCorrect, xPercent, yPercent);
             return true;
         }
 
         Score -= wrongPenaltyPoints;
         stat.Wrong++;
         FeedbackMessage = item.Definition.Explanation;
-        item.XPercent = xPercent;
-        item.YPercent = yPercent;
-        item.IsLocked = true;
+        AddScoreFeedback(-wrongPenaltyPoints, xPercent, yPercent);
         return true;
+    }
+
+    /// <summary>
+    /// Appends a transient score delta badge at the drop location so the player immediately sees <c>+x</c> or <c>-x</c>.
+    /// </summary>
+    private void AddScoreFeedback(int pointsDelta, double xPercent, double yPercent)
+    {
+        _nextFeedbackSequence++;
+        _scoreFeedbacks.Add(new SortingScoreFeedback(
+            SequenceId: _nextFeedbackSequence,
+            PointsDelta: pointsDelta,
+            XPercent: xPercent,
+            YPercent: yPercent,
+            ExpiresAtElapsedSeconds: _lastElapsedSeconds + SortingGameDefaults.ScoreFeedbackDurationSeconds));
     }
 
     private void SpawnBatch(SortingItemDefinition def)
