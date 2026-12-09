@@ -141,9 +141,10 @@
 
     private (string VerticalPadding, string HorizontalPadding, string FontSize) ResolveCustomMetrics()
     {
-        var verticalPadding = ModifierOrEmpty.PaddingVerticalValue ?? "0.75rem";
-        var horizontalPadding = ModifierOrEmpty.PaddingHorizontalValue ?? "1.5rem";
-        var fontSize = ModifierOrEmpty.FontSizeValue ?? ButtonDefaults.DefaultFontSize;
+        // Use --ui-btn-* CSS custom properties (set to cqmin inside AspectRatioFrame) with standard rem fallbacks.
+        var verticalPadding = ModifierOrEmpty.PaddingVerticalValue ?? "var(--ui-btn-pad-y, 0.75rem)";
+        var horizontalPadding = ModifierOrEmpty.PaddingHorizontalValue ?? "var(--ui-btn-pad-x, 1.5rem)";
+        var fontSize = ModifierOrEmpty.FontSizeValue ?? "var(--ui-btn-font, 1rem)";
         return (verticalPadding, horizontalPadding, fontSize);
     }
 
