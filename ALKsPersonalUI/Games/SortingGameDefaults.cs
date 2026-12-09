@@ -49,4 +49,9 @@ public static class SortingGameDefaults
     /// Default state key for the per-item attempt statistics.
     /// </summary>
     public const string DefaultItemStatsStateKey = "itemThrows";
+
+    /// <summary>
+    /// Duration in seconds that a <c>+x</c> / <c>-x</c> score delta badge stays visible after a drop.
+    /// </summary>
+    public const double ScoreFeedbackDurationSeconds = 1.2;
 }
