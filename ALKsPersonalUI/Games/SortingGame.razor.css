@@ -87,3 +87,51 @@
     pointer-events: none;
     user-select: none;
 }
+
+/* Container-scaled floating +x / -x score delta badge anchored at the drop target */
+.ui-sorting-game__score-popup {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    padding: 0.8cqmin 1.8cqmin;
+    border-radius: var(--ui-radius-pill, 9999px);
+    color: var(--ui-text-inverse, #ffffff);
+    font-size: 3.6cqmin;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+    z-index: 110;
+    box-shadow: 0 0.4cqmin 1.2cqmin rgba(0, 0, 0, 0.35);
+    animation: ui-sg-score-float 1.2s ease-out forwards;
+}
+
+.ui-sorting-game__score-popup--positive {
+    background: color-mix(in srgb, var(--ui-success, #22c55e) 94%, transparent);
+}
+
+.ui-sorting-game__score-popup--negative {
+    background: color-mix(in srgb, var(--ui-danger, #ef4444) 94%, transparent);
+}
+
+@keyframes ui-sg-score-float {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -70%) scale(0.85);
+    }
+
+    18% {
+        opacity: 1;
+        transform: translate(-50%, -115%) scale(1.06);
+    }
+
+    75% {
+        opacity: 1;
+        transform: translate(-50%, -145%) scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -175%) scale(0.95);
+    }
+}
