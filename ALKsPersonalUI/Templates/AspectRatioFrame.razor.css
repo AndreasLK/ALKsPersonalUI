@@ -4,7 +4,9 @@
     width: min(100%, calc(100dvh * var(--aspect-w, 16) / var(--aspect-h, 9)));
     max-height: 100%;
     margin: auto;
-    container-type: inline-size;
+    /* Use size containment (both inline and block axes) alongside explicit aspect-ratio so cqmin
+       always measures min(frame-width, frame-height) instead of falling back to the outer viewport height. */
+    container-type: size;
     background-color: var(--ui-bg-surface);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
@@ -12,4 +14,29 @@
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
+
+    /* Container-relative sizing tokens inherited by kiosk controls (ActionButton, NumberInput,
+       ScreenKeyboard, Leaderboard). Outside AspectRatioFrame these variables are unset, so each
+       component falls back to its standard rem defaults. */
+    --ui-btn-pad-y: clamp(0.3rem, 1.35cqmin, 0.85rem);
+    --ui-btn-pad-x: clamp(0.6rem, 2.5cqmin, 1.75rem);
+    --ui-btn-font: clamp(0.75rem, 2.3cqmin, 1.15rem);
+    --ui-btn-gap: clamp(0.25rem, 0.8cqmin, 0.5rem);
+
+    --ui-input-gap: clamp(0.12rem, 0.55cqmin, 0.35rem);
+    --ui-input-label-font: clamp(0.65rem, 1.75cqmin, 0.85rem);
+    --ui-input-font: clamp(0.75rem, 2.2cqmin, 1.05rem);
+
+    --ui-kb-pad: clamp(0.22rem, 0.9cqmin, 0.55rem);
+    --ui-kb-gap: clamp(0.1rem, 0.4cqmin, 0.35rem);
+    --ui-kb-key-min-height: clamp(1.45rem, 5.0cqmin, 2.9rem);
+    --ui-kb-macro-min-height: clamp(1.3rem, 4.4cqmin, 2.65rem);
+    --ui-kb-key-font: clamp(0.68rem, 2.0cqmin, 1.05rem);
+    --ui-kb-fn-font: clamp(0.6rem, 1.65cqmin, 0.88rem);
+
+    --ui-lb-font: clamp(0.68rem, 1.95cqmin, 0.95rem);
+    --ui-lb-header-font: clamp(0.58rem, 1.55cqmin, 0.78rem);
+    --ui-lb-cell-pad-y: clamp(0.2rem, 1.05cqmin, 0.75rem);
+    --ui-lb-cell-pad-x: clamp(0.4rem, 1.6cqmin, 1rem);
+    --ui-lb-sep-pad-y: clamp(0.14rem, 0.55cqmin, 0.4rem);
 }
