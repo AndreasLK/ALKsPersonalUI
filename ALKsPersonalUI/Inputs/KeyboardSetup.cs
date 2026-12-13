@@ -31,7 +31,7 @@ public sealed class KeyboardSetup
     public bool IncludeNumpad { get; private set; }                // Right-hand Numpad
     public bool IncludeDesktopModifierKeys { get; private set; }   // Tab, Ctrl, Alt, AltGr (NEVER Windows key)
     /// <summary>Gets whether the keyboard includes the dedicated submit/done action button.</summary>
-    public bool IncludeSubmitButton { get; private set; }
+    public bool IncludeSubmitButton { get; private set; } = true;
 
     public static KeyboardSetup New => new();
 
@@ -156,7 +156,7 @@ public sealed class KeyboardSetup
         if (IncludeNavigationCluster) codeSnippetBuilder.Append($".{nameof(WithNavigationCluster)}()");
         if (IncludeArrowKeys) codeSnippetBuilder.Append($".{nameof(WithArrowKeys)}()");
         if (IncludeNumpad) codeSnippetBuilder.Append($".{nameof(WithNumpad)}()");
-        if (IncludeSubmitButton) codeSnippetBuilder.Append($".{nameof(WithSubmitButton)}()");
+        if (!IncludeSubmitButton) codeSnippetBuilder.Append($".{nameof(WithoutSubmitButton)}()");
 
         return codeSnippetBuilder.ToString();
     }
