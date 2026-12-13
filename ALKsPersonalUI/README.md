@@ -1,11 +1,11 @@
-﻿# ALK's Personal UI v3.3.0
+# ALK's Personal UI v3.4.5
 
 A tactile, auto-adaptive desktop and touch kiosk component library for Blazor. Features 3D tactile buttons, touch-focused input handlers, on-screen keyboards, numeric keypads, bottom sheets, sliders, windows, modals, toasts, segmented controls, and procedural planetary loaders.
 
 ## 1. Installation
 
 ```bash
-dotnet add package ALKsPersonalUI --version 3.3.0
+dotnet add package ALKsPersonalUI --version 3.4.5
 ```
 
 
@@ -85,13 +85,15 @@ Wrap the application content inside `<Scaffold>` to inject theme CSS variables a
 </Scaffold>
 ```
 
-## 6. Version 2.0 Feature Reference
+## 6. Feature Reference
 
-* **Auto-Adaptive Buttons (`<ActionButton>`):** Automatically switches between 3D downward translation (`Down3D`) on fine mouse pointers and inward scaling (`InwardScale`) on coarse touch pointers. Supports `HoldDurationMs` for hold-to-confirm actions and `AutoRepeat` for continuous value stepping.
-* **Modular Virtual Keyboard (`<ScreenKeyboard>`):** Kiosk-safe virtual keyboard with a fluent builder API (`KeyboardSetup`). Features individual zone toggles for letters, numbers, special characters, function keys (`F1`-`F12`), system keys, navigation clusters, arrow keys, and numpads. Excludes the Windows/Meta key by design.
-* **Touch Numpad (`<TouchNumpad<TValue>>`):** Generic `INumber<T>` numeric keypad supporting decimals, sign toggles, quick-add steps, and PIN entry mode (`IsPinMode`).
-* **BottomSheet (`<BottomSheet>`):** Slide-up container panel optimized for touch reachability.
-* **Segmented Controls (`<SegmentedControl<TItem>>`):** Touch-oriented single-select button bar for discrete options.
+* **Auto-Adaptive Buttons (`<ActionButton>`, `<CloseButton>`):** Automatically switches between 3D downward translation (`Down3D`) on fine mouse pointers and inward scaling (`InwardScale`) on coarse touch pointers. Supports `HoldDurationMs` for hold-to-confirm actions and `AutoRepeat` for continuous value stepping.
+* **Modular Virtual Keyboard (`<ScreenKeyboard>`):** Kiosk-safe virtual keyboard with a fluent builder API (`KeyboardSetup`). Supports multiple layouts (`Nordic`, `QwertyUS`, `QwertzDE`, `AzertyFR`), configurable labels, and individual zone toggles for letters, numbers, special characters, function keys (`F1`-`F12`), system keys, navigation clusters, arrow keys, numpads, and the optional submit/done button (`.WithSubmitButton()` / `.WithoutSubmitButton()`). Excludes the Windows/Meta key by design.
+* **Touch Inputs & Numpad (`<TouchNumpad<TValue>>`, `<TextInput>`, `<TextArea>`, `<NumberInput>`, `<Dropdown>`, `<Checkbox>`, `<ChoiceCard>`, `<SegmentedControl<TItem>>`, `<RangeSlider>`, `<RadioSlider>`):** Touch-first input controls with optional on-screen keyboard/numpad overlays, validation rules, and PIN entry mode (`IsPinMode`).
+* **Declarative JSON UI Runtime (`<JsonUiRenderer>`):** Render component trees, bindings, scoped themes, and event/action pipelines directly from JSON definitions.
+* **Drag-and-Drop Interaction Primitives (`<DragStage>`, `<MovableItem>`, `<DropZone>`):** Pure C#/Blazor pointer-based drag-and-drop containers and drop targets with zero JavaScript.
+* **Overlays & Navigation (`<Modal>`, `<BottomSheet>`, `<ToastContainer>`, `<Tooltip>`, `<Navbar>`, `<BurgerMenu>`, `<Tabs>`):** Touch-friendly dialogs, slide-up bottom sheets, toast notifications (`ToastService`), and navigation primitives.
+* **Layout, Data & Indicators (`<Scaffold>`, `<Window>`, `<TitledWindow>`, `<KioskShell>`, `<AspectRatioFrame>`, `<DataTable>`, `<Leaderboard>`, `<ProgressBar>`, `<CountdownTimer>`, `<Pill>`, `<OrbitalLoader>`):** Responsive kiosk framing, data tables, status indicators, and procedural planetary loaders.
 * **Seed Theme Generator (`UITheme.FromSeed(...)`):** Generates a complete color palette from an accent color and background color using CSS `color-mix()`.
 
 ## 7. Documentation & Showcase

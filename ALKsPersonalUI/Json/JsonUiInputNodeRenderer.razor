@@ -216,6 +216,11 @@
             cloned.Layout(parsedLayout);
         }
 
+        // Preserve submit button visibility for JSON keyboards that wire a submit event unless explicitly disabled.
+        var hasSubmitEvent = Node.Events?.ContainsKey(JsonUiDefaults.EventSubmit) == true;
+        var includeSubmitButton = Node.GetBool("IncludeSubmitButton", hasSubmitEvent);
+        cloned.WithSubmitButton(includeSubmitButton);
+
         return cloned;
     }
 

@@ -43,6 +43,7 @@
                 <Pill Active="@_kbSetup.IncludeNavigationCluster" Text=".WithNavigationCluster() (Ins/Home/PgUp)" OnClick="@(() => _kbSetup.WithNavigationCluster(!_kbSetup.IncludeNavigationCluster))" />
                 <Pill Active="@_kbSetup.IncludeArrowKeys" Text=".WithArrowKeys()" OnClick="@(() => _kbSetup.WithArrowKeys(!_kbSetup.IncludeArrowKeys))" />
                 <Pill Active="@_kbSetup.IncludeNumpad" Text=".WithNumpad()" OnClick="@(() => _kbSetup.WithNumpad(!_kbSetup.IncludeNumpad))" />
+                <Pill Active="@_kbSetup.IncludeSubmitButton" Text=".WithSubmitButton()" OnClick="@(() => _kbSetup.WithSubmitButton(!_kbSetup.IncludeSubmitButton))" />
             </Row>
 
             <Row HorizontalArrangement="Arrangement.SpaceBetween" VerticalAlignment="VerticalAlignment.Center" Wrap="true" Modifier="@(UIModifier.New.FillMaxWidth())">

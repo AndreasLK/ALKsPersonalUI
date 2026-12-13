@@ -52,22 +52,27 @@ public class SecretStringKeyboardAndToastTests
             .Layout(KeyboardLayout.QwertzDE)
             .WithoutLetters()
             .WithNumbers()
-            .WithArrowKeys();
+            .WithArrowKeys()
+            .WithoutSubmitButton();
 
         var clonedMacro = fullMacro.Clone().WithoutNumpad();
 
         Assert.True(touchStandard.IncludeNumbers);
         Assert.True(touchStandard.IncludeSpecialCharacters);
         Assert.False(touchStandard.IncludeFunctionKeys);
+        Assert.True(touchStandard.IncludeSubmitButton);
 
         Assert.True(fullMacro.IncludeNumpad);
         Assert.False(clonedMacro.IncludeNumpad);
+        Assert.False(customSetup.IncludeSubmitButton);
+        Assert.True(customSetup.Clone().WithSubmitButton().IncludeSubmitButton);
 
         var codeSnippet = customSetup.ToCodeSnippet();
         Assert.Contains("KeyboardLayout.QwertzDE", codeSnippet);
         Assert.Contains(".WithoutLetters()", codeSnippet);
         Assert.Contains(".WithNumbers()", codeSnippet);
         Assert.Contains(".WithArrowKeys()", codeSnippet);
+        Assert.Contains(".WithoutSubmitButton()", codeSnippet);
     }
 
     [Fact]
