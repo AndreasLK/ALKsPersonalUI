@@ -266,7 +266,7 @@
                                       OnClick="ToggleControlModifier" />
                     }
 
-                    @if (OnSubmit.HasDelegate)
+                    @if (ActiveSetup.IncludeSubmitButton)
                     {
                         <ActionButton PressEffect="ButtonPressEffect.InwardScale"
                                       Modifier="@BuildSubmitKeyModifier()"

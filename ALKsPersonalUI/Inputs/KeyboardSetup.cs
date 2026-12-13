@@ -30,6 +30,8 @@ public sealed class KeyboardSetup
     public bool IncludeArrowKeys { get; private set; }             // Inverted-T Arrows
     public bool IncludeNumpad { get; private set; }                // Right-hand Numpad
     public bool IncludeDesktopModifierKeys { get; private set; }   // Tab, Ctrl, Alt, AltGr (NEVER Windows key)
+    /// <summary>Gets whether the keyboard includes the dedicated submit/done action button.</summary>
+    public bool IncludeSubmitButton { get; private set; }
 
     public static KeyboardSetup New => new();
 
@@ -130,6 +132,16 @@ public sealed class KeyboardSetup
 
     public KeyboardSetup WithoutDesktopModifierKeys() => WithDesktopModifierKeys(false);
 
+    /// <summary>Enables or disables the dedicated submit/done action button on the keyboard.</summary>
+    public KeyboardSetup WithSubmitButton(bool enabled = true)
+    {
+        IncludeSubmitButton = enabled;
+        return this;
+    }
+
+    /// <summary>Disables the dedicated submit/done action button on the keyboard.</summary>
+    public KeyboardSetup WithoutSubmitButton() => WithSubmitButton(false);
+
     public string ToCodeSnippet()
     {
         var codeSnippetBuilder = new StringBuilder($"{nameof(KeyboardSetup)}.{nameof(New)}");
@@ -144,6 +156,7 @@ public sealed class KeyboardSetup
         if (IncludeNavigationCluster) codeSnippetBuilder.Append($".{nameof(WithNavigationCluster)}()");
         if (IncludeArrowKeys) codeSnippetBuilder.Append($".{nameof(WithArrowKeys)}()");
         if (IncludeNumpad) codeSnippetBuilder.Append($".{nameof(WithNumpad)}()");
+        if (IncludeSubmitButton) codeSnippetBuilder.Append($".{nameof(WithSubmitButton)}()");
 
         return codeSnippetBuilder.ToString();
     }
