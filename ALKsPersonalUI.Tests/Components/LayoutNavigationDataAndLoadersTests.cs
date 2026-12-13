@@ -188,4 +188,30 @@ public class LayoutNavigationDataAndLoadersTests : PersonalUiTestContext
         keyboardCut.Find("button[aria-label='Backspace']").Click();
         Assert.Equal("Q", typedValue);
     }
+
+    [Fact]
+    public void ScreenKeyboard_SubmitButton_IsOmittedByDefaultAndRenderedWhenEnabledInSetup()
+    {
+        string? submittedValue = null;
+
+        var defaultCut = Render<ScreenKeyboard>(parameters => parameters
+            .Add(keyboard => keyboard.Setup, KeyboardSetup.LettersOnly)
+            .Add(keyboard => keyboard.Value, "Test")
+            .Add(keyboard => keyboard.SubmitText, "Færdig")
+            .Add(keyboard => keyboard.OnSubmit, value => submittedValue = value));
+
+        Assert.DoesNotContain("Færdig", defaultCut.Markup);
+
+        var withSubmitCut = Render<ScreenKeyboard>(parameters => parameters
+            .Add(keyboard => keyboard.Setup, KeyboardSetup.LettersOnly.WithSubmitButton())
+            .Add(keyboard => keyboard.Value, "Test")
+            .Add(keyboard => keyboard.SubmitText, "Færdig")
+            .Add(keyboard => keyboard.OnSubmit, value => submittedValue = value));
+
+        var submitButton = withSubmitCut.FindAll("button.action-btn")
+            .First(button => string.Equals(button.TextContent.Trim(), "Færdig", StringComparison.Ordinal));
+        submitButton.Click();
+
+        Assert.Equal("Test", submittedValue);
+    }
 }
