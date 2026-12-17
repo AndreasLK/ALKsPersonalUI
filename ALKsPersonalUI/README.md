@@ -1,11 +1,11 @@
-# ALK's Personal UI v3.4.5
+# ALK's Personal UI v3.4.6
 
 A tactile, auto-adaptive desktop and touch kiosk component library for Blazor. Features 3D tactile buttons, touch-focused input handlers, on-screen keyboards, numeric keypads, bottom sheets, sliders, windows, modals, toasts, segmented controls, and procedural planetary loaders.
 
 ## 1. Installation
 
 ```bash
-dotnet add package ALKsPersonalUI --version 3.4.5
+dotnet add package ALKsPersonalUI --version 3.4.6
 ```
 
 
