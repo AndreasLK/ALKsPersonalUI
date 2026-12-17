@@ -61,5 +61,89 @@ public class LeaderboardTests : BunitContext
         Assert.Empty(cut.FindAll(".leaderboard-separator-row"));
         Assert.Contains("leaderboard-row-highlighted", rows[1].ClassName);
     }
+
+    [Fact]
+    public void RendersFallbackHighlightedRowWhenBackendOnlyReturnsTopN()
+    {
+        var top10 = Enumerable.Range(1, 10)
+            .Select(i => new PlayerScore($"Player {i}", 1000 - i * 10, 20))
+            .ToList();
+        var outsidePlayer = new PlayerScore("E2ETest", 40, 14);
+
+        var cut = Render<Leaderboard<PlayerScore>>(parameters => parameters
+            .Add(p => p.Items, top10)
+            .Add(p => p.Columns, DefaultColumns)
+            .Add(p => p.TopCount, 10)
+            .Add(p => p.FallbackHighlightedItem, outsidePlayer)
+            .Add(p => p.FallbackHighlightedRank, 12));
+
+        var rows = cut.FindAll("tbody tr");
+        // 10 top rows + 1 separator row + 1 fallback highlighted row (12.) = 12 rows
+        Assert.Equal(12, rows.Count);
+        Assert.Contains("...", rows[10].TextContent);
+        Assert.Contains("12.", rows[11].TextContent);
+        Assert.Contains("E2ETest", rows[11].TextContent);
+        Assert.Contains("40", rows[11].TextContent);
+        Assert.Contains("leaderboard-row-highlighted", rows[11].ClassName);
+    }
+
+    [Fact]
+    public void JsonUiRenderer_Leaderboard_RendersFallback11thRowFromSessionState()
+    {
+        Services.AddPersonalUILibrary();
+
+        const string json = """
+        {
+          "id": "lb-fallback",
+          "initialState": {
+            "sanitizedPlayerName": "E2ETest",
+            "playerRank": 12,
+            "score": 40
+          },
+          "initialView": "result",
+          "views": {
+            "result": {
+              "type": "Leaderboard",
+              "props": {
+                "DataSource": "leaderboard",
+                "Columns": "Spiller:name,Point:score",
+                "TopCount": "10",
+                "HighlightKey": "name",
+                "HighlightStateKey": "sanitizedPlayerName",
+                "FallbackRankStateKey": "playerRank",
+                "FallbackNameStateKey": "sanitizedPlayerName",
+                "FallbackScoreStateKey": "score",
+                "SeparatorText": "..."
+              }
+            }
+          }
+        }
+        """;
+
+        var top10 = Enumerable.Range(1, 10)
+            .Select(i => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+            {
+                ["name"] = $"Top {i}",
+                ["score"] = 1000 - (i * 10)
+            })
+            .ToList();
+
+        var dataSources = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object?>>>
+        {
+            ["leaderboard"] = top10
+        };
+
+        var cut = Render<ALKsPersonalUI.Json.JsonUiRenderer>(p => p
+            .Add(x => x.Json, json)
+            .Add(x => x.DataSources, dataSources));
+
+        var rows = cut.FindAll("tbody tr");
+        Assert.Equal(12, rows.Count);
+        Assert.Contains("...", rows[10].TextContent);
+        Assert.Contains("12.", rows[11].TextContent);
+        Assert.Contains("E2ETest", rows[11].TextContent);
+        Assert.Contains("40", rows[11].TextContent);
+        Assert.Contains("leaderboard-row-highlighted", rows[11].ClassName);
+    }
 }
 

@@ -648,8 +648,8 @@
 
     private UIModifier BuildKeyboardWindowModifier() => UIModifier.Empty
         .Width(ModifierOrEmpty.WidthValue ?? "100%")
-        .Padding(ModifierOrEmpty.PaddingValue ?? "0.5rem")
-        .Gap("0.45rem")
+        .Padding(ModifierOrEmpty.PaddingValue ?? "var(--ui-kb-pad, 0.5rem)")
+        .Gap("var(--ui-kb-gap, 0.45rem)")
         .Background(ModifierOrEmpty.BackgroundValue ?? "var(--ui-bg-surface)")
         .BorderColor(ModifierOrEmpty.BorderColorValue ?? "var(--ui-border)")
         .BorderRadius(ModifierOrEmpty.BorderRadiusValue ?? "var(--ui-radius-lg)")
@@ -659,9 +659,9 @@
     private UIModifier BuildCharacterKeyModifier(double flexGrowWeight) => UIModifier.Empty
         .Weight(flexGrowWeight)
         .MinWidth("0px")
-        .MinHeight("2.9rem")
-        .Padding("0.35rem", "0.1rem")
-        .FontSize("1.05rem")
+        .MinHeight("var(--ui-kb-key-min-height, 2.9rem)")
+        .Padding("var(--ui-kb-gap, 0.35rem)", "0.1rem")
+        .FontSize("var(--ui-kb-key-font, 1.05rem)")
         .BaseColor(ModifierOrEmpty.BaseColorValue ?? "var(--ui-bg-elevated)")
         .TextColor(ModifierOrEmpty.TextColorValue ?? "var(--ui-text)")
         .InwardPressScaleFactor(0.92);
@@ -669,9 +669,9 @@
     private UIModifier BuildGridCharacterKeyModifier() => UIModifier.Empty
         .FillMaxWidth()
         .MinWidth("0px")
-        .MinHeight("2.9rem")
-        .Padding("0.35rem", "0.15rem")
-        .FontSize("1.05rem")
+        .MinHeight("var(--ui-kb-key-min-height, 2.9rem)")
+        .Padding("var(--ui-kb-gap, 0.35rem)", "0.15rem")
+        .FontSize("var(--ui-kb-key-font, 1.05rem)")
         .BaseColor(ModifierOrEmpty.BaseColorValue ?? "var(--ui-bg-elevated)")
         .TextColor(ModifierOrEmpty.TextColorValue ?? "var(--ui-text)")
         .InwardPressScaleFactor(0.92);
@@ -683,15 +683,15 @@
     private UIModifier BuildNumpadTallPlusKeyModifier() =>
         BuildGridMacroKeyModifier()
             .FillMaxHeight()
-            .FontSize("1.1rem")
+            .FontSize("var(--ui-kb-key-font, 1.1rem)")
             .Style("grid-row", "span 2");
 
     private UIModifier BuildNumpadTallEnterKeyModifier() => UIModifier.Empty
         .FillMaxSize()
         .MinWidth("0px")
-        .MinHeight("2.9rem")
-        .Padding("0.35rem", "0.15rem")
-        .FontSize("1.1rem")
+        .MinHeight("var(--ui-kb-key-min-height, 2.9rem)")
+        .Padding("var(--ui-kb-gap, 0.35rem)", "0.15rem")
+        .FontSize("var(--ui-kb-key-font, 1.1rem)")
         .BaseColor("var(--ui-success)")
         .TextColor("#111111")
         .InwardPressScaleFactor(0.92)
@@ -700,9 +700,9 @@
     private UIModifier BuildFunctionKeyModifier(double flexGrowWeight, bool isHighlighted = false) => UIModifier.Empty
         .Weight(flexGrowWeight)
         .MinWidth("0px")
-        .MinHeight("2.9rem")
-        .Padding("0.35rem", "0.2rem")
-        .FontSize("0.88rem")
+        .MinHeight("var(--ui-kb-key-min-height, 2.9rem)")
+        .Padding("var(--ui-kb-gap, 0.35rem)", "0.2rem")
+        .FontSize("var(--ui-kb-fn-font, 0.88rem)")
         .BaseColor(isHighlighted ? "var(--ui-accent)" : "var(--ui-text-muted)")
         .TextColor("var(--ui-text)")
         .InwardPressScaleFactor(0.92);
@@ -710,9 +710,9 @@
     private UIModifier BuildMacroKeyModifier(double flexGrowWeight) => UIModifier.Empty
         .Weight(flexGrowWeight)
         .MinWidth("0px")
-        .MinHeight("2.55rem")
-        .Padding("0.3rem", "0.15rem")
-        .FontSize("0.78rem")
+        .MinHeight("var(--ui-kb-macro-min-height, 2.55rem)")
+        .Padding("var(--ui-kb-gap, 0.3rem)", "0.15rem")
+        .FontSize("var(--ui-kb-fn-font, 0.78rem)")
         .BaseColor("var(--ui-accent)")
         .TextColor("var(--ui-text)")
         .InwardPressScaleFactor(0.92);
@@ -720,9 +720,9 @@
     private UIModifier BuildGridMacroKeyModifier() => UIModifier.Empty
         .FillMaxWidth()
         .MinWidth("0px")
-        .MinHeight("2.65rem")
-        .Padding("0.3rem", "0.15rem")
-        .FontSize("0.8rem")
+        .MinHeight("var(--ui-kb-macro-min-height, 2.65rem)")
+        .Padding("var(--ui-kb-gap, 0.3rem)", "0.15rem")
+        .FontSize("var(--ui-kb-fn-font, 0.8rem)")
         .BaseColor("var(--ui-accent)")
         .TextColor("var(--ui-text)")
         .InwardPressScaleFactor(0.92);
