@@ -326,4 +326,52 @@ public sealed class JsonUiRuntimeComponentTests : BunitContext
         var currentShellInstance = cut.FindComponent<ALKsPersonalUI.Templates.KioskShell>().Instance;
         Assert.Same(initialShellInstance, currentShellInstance);
     }
+
+    [Fact]
+    public void ScreenKeyboard_JsonIncludeSubmitButtonProp_ControlsSubmitButtonVisibility()
+    {
+        const string hiddenByPropJson = """
+        {
+          "initialState": { "name": "" },
+          "root": {
+            "type": "ScreenKeyboard",
+            "bindKey": "name",
+            "props": {
+              "Setup": "LettersOnly",
+              "SubmitText": "Save Entry",
+              "IncludeSubmitButton": "false"
+            },
+            "events": {
+              "submit": [
+                { "type": "setState", "key": "submitted", "value": true }
+              ]
+            }
+          }
+        }
+        """;
+
+        // Explicit IncludeSubmitButton=false hides the submit button even when a submit event is wired.
+        var hiddenByPropCut = Render<JsonUiRenderer>(parameters => parameters
+            .Add(p => p.Json, hiddenByPropJson));
+        Assert.DoesNotContain("Save Entry", hiddenByPropCut.Markup);
+
+        const string noSubmitEventJson = """
+        {
+          "initialState": { "name": "" },
+          "root": {
+            "type": "ScreenKeyboard",
+            "bindKey": "name",
+            "props": {
+              "Setup": "LettersOnly",
+              "SubmitText": "Save Entry"
+            }
+          }
+        }
+        """;
+
+        // Without a submit event or explicit opt-in, the submit button is omitted by default.
+        var noSubmitEventCut = Render<JsonUiRenderer>(parameters => parameters
+            .Add(p => p.Json, noSubmitEventJson));
+        Assert.DoesNotContain("Save Entry", noSubmitEventCut.Markup);
+    }
 }
